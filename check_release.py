@@ -14,12 +14,13 @@ ROOT = Path(__file__).resolve().parent
 MAX_SIZE = 50_000_000
 
 SOURCE = set("""
+Start-MediaMTX.cmd Start-Wireless.cmd WIRELESS.md wireless.py public/wireless.mjs tests/test_wireless.py tests/wireless.test.mjs experimental-fly.toml experimental-mediamtx.template.yml
 public/preload.mjs tests/preload.test.mjs
 public/camera-source.mjs tests/camera-source.test.mjs Start-GoPro.cmd
 public/reading.mjs public/vision/smile-strength.mjs public/preferences.mjs
 tests/browser_strength.py tests/browser_preferences.py tests/test_preferences.py tests/preferences.test.mjs
 tests/resting.test.mjs tests/smile-strength.test.mjs tests/gesture-stress.mjs tests/gesture-stress.test.mjs
-listen.py public/conversation.mjs public/talks.mjs public/conversation.css public/listening.mjs public/listen-worklet.js
+listen.py public/conversation.mjs public/clinic.mjs public/conversation.css public/listening.mjs public/listen-worklet.js
 tests/test_listen.py tests/listening.test.mjs tests/browser_conversation.py
 eval/captions.py eval/captions.json CONVERSATION.md HANDOFF.md
 iris.py iris_live.py public/iris.mjs public/iris-live.mjs public/iris.css SPRITE.md
@@ -43,9 +44,6 @@ OPTIONAL = {'RESULTS.md', 'LICENSE', '.gitignore'}
 
 # Asset changes must be reviewed, including changes to licenses and notices.
 PINNED = {
-    'public/pharmacy/1.pcm': 'daf124b3da2d4a400d2b5a15356cbeed705c233c4916b18eb6ff126f43d329b0',
-    'public/pharmacy/2.pcm': '689267278220b5be3d7f4538ea31bda19ff106463fa2d4d6016b6b35c4736f26',
-    'public/pharmacy/3.pcm': '639c9eb9d02ab641bac090413e94cbb6b95af495e671421e6c597625e60b84aa',
     'public/clinic/1.pcm': 'fde313e2bc8bd2dddd8163e6f7724dac706af4c60d9c475de7bfb25d557f2fe6',
     'public/clinic/2.pcm': '1dde20b9f72bfd44fea2e06eddfabd9bb9b8ed39b0ce3e78e3214ba2dbff45a8',
     'public/clinic/3.pcm': 'a056913ccb915e9396d3a605c7db57cc745043898062bbea7919f242a2b8e410',

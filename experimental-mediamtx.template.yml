@@ -1,0 +1,29 @@
+# The public example cannot be used for publishing. See WIRELESS.md before use.
+logLevel: warn
+api: false
+metrics: false
+pprof: false
+srt: false
+authMethod: internal
+authInternalUsers:
+  - user: camera
+    pass: "@PUBLISH@"
+    permissions:
+      - action: publish
+        path: live/myvoice
+  - user: sprite
+    pass: "@READ@"
+    permissions:
+      - action: read
+        path: live/myvoice
+rtspTransports: [tcp]
+rtspAddress: :8554
+rtmpAddress: :1935
+hlsAddress: :8888
+hlsAllowOrigins: ["https://@HOST@"]
+webrtc: false
+paths:
+  live/myvoice:
+    source: publisher
+    overridePublisher: false
+    record: false
