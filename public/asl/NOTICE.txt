@@ -1,0 +1,31 @@
+My Voice • On-device ASL word recognition
+
+GestureSign
+Copyright (c) 2026 Shashank Yadav. Distributed under the MIT license.
+https://github.com/shashank11yadav/GestureSign/tree/cfe3345beb7567129409977356aaeabe7931f31a
+See vendor/gesturesign/LICENSE. The model and model metadata in
+vendor/gesturesign come from web/public/models. The landmark, assembly,
+feature, decision and replay decoding modules were converted from the
+upstream TypeScript to ES modules, with adjusted imports. My Voice loads
+its own local files. words.json lists the English display labels in the
+same order as the original model's classes. The phrase list and routing
+policy are supplied by this app, not by GestureSign.
+
+Isolated Sign Language Recognition Corpus v1.0
+Deaf Professional Arts Network (DPAN) and Georgia Institute of Technology.
+Google – Isolated Sign Language Recognition (Kaggle, asl-signs), 2023.
+https://www.kaggle.com/competitions/asl-signs
+Licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+The six demonstration clips are a processed subset of the landmark data,
+as exported by GestureSign. They are provided here unmodified as
+vendor/gesturesign/clips.json. The model was trained by GestureSign on
+the same corpus, with the demonstration signers held out. These data are
+for isolated vocabulary practice and cannot establish performance on
+conversation or medical interpretation.
+
+ONNX Runtime Web 1.31.1
+Copyright (c) Microsoft Corporation. Distributed under the MIT license.
+https://github.com/microsoft/onnxruntime/tree/v1.31.1
+https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz
+See vendor/ort/LICENSE and vendor/ort/ThirdPartyNotices.txt.

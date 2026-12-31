@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Voice · A voice for your gestures</title>
+<meta name="description" content="Turn a gesture or a typed message into speech. Choose the words and the tone.">
+<link rel="icon" href="/art/voice.svg"><link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/toast.css">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<header>
+  <h1><img src="/art/voice.svg" width="40" height="40" alt="">My Voice</h1>
+  <nav><a href="/results" id="results" target="_blank" rel="noopener">How we tested it ↗</a>
+    <button id="memory" class="plain" data-icon="bookmark" aria-label="My phrases"><span>My phrases</span></button>
+  </nav>
+</header>
+<main>
+<section id="input" aria-label="Sign input">
+  <p id="link-note" role="status" hidden></p>
+  <div class="poster" id="poster"><h2>Same words.<br>Your tone.</h2>
+    <p>Choose from 250 signs, teach a gesture or type. Then choose how it sounds.</p>
+    <button id="compare" class="compare" data-icon="studio">Hear it three ways</button>
+  </div>
+  <div id="stage" hidden>
+    <div class="preview">
+      <canvas width="640" height="300" id="drawing" aria-label="Recorded signer in motion" hidden></canvas>
+      <video id="video" autoplay muted playsinline hidden></video>
+      <button id="close" class="circle" data-icon="close" aria-label="Close sign input"></button>
+    </div>
+    <div id="samples" class="bar" hidden>
+      <button data-clip="hello">Clip 1</button><button data-clip="police">Clip 2</button><button data-clip="quiet">Clip 3</button>
+    </div>
+    <div id="live" hidden>
+      <div id="practice" hidden>
+        <h2>Copy a sign</h2>
+        <div id="guide"></div>
+        <details><summary>All 250 signs</summary><div id="inventory"></div></details>
+        <p class="fine">Help, want, need, what, doctor and eat aren’t built in. Type between signs or <button id="teach-it" class="link">teach a gesture</button>.</p>
+      </div>
+      <div id="lesson" hidden>
+        <h2>Teach it your own</h2>
+        <p id="progress"></p>
+          <p>Teach one word or a whole sentence. Pick a missing word to fill it in, or enter your own.</p>
+          <div id="missing"></div>
+        <div id="enroll" hidden>
+          <label>What should this gesture say?<input id="meaning" autocomplete="off" maxlength="240" placeholder="Your own phrase"></label>
+          <p id="enroll-tone"></p>
+          <small>Phrase, tone and a 128-number pattern. No video or joint positions.</small>
+          <label class="keep-option"><input type="checkbox" id="keep-gesture" autocomplete="off">Keep on this device</label>
+          <small>Only in this browser until deleted. Otherwise, 24 hours on the server.</small>
+          <p id="replacing" hidden></p>
+          <button id="save-gesture" class="plain" disabled>Save gesture</button>
+        </div>
+        <button class="lite" id="reset-takes">Redo recordings</button>
+      </div>
+      <p id="instruction">Sign once, lower your hands, and hold your expression. Wait for “Ready” before the next sign.</p>
+      <button id="capture" class="plain" data-icon="cam">Open camera</button>
+    </div>
+  </div>
+  <div id="paths">
+    <button id="watch" data-icon="play">Watch a recorded signer</button>
+    <button id="copy" data-icon="welcome">Copy a sign</button>
+    <button id="teach" data-icon="plus">Teach it your own</button>
+    <button id="write-lines" data-icon="bookmark">Write your lines first</button>
+  </div>
+  <p id="readout" role="status"></p>
+  <p id="frame-rate" role="status" hidden></p>
+  <button id="faster" hidden>Read faster</button>
+  <p id="sample-truth" class="fine"></p>
+  <p class="fine" id="scope">Lower your hands between signs. My Voice reads one sign at a time. It is not a full sign language translator.</p>
+  <p class="privacy" data-icon="lock">Camera images stay on this device.</p>
+</section>
+<section class="paper" aria-label="Speech composer">
+  <div class="line"><h2>Your words</h2><button id="keep-line" class="lite" data-icon="bookmark" disabled><span>Keep line</span></button>
+    <button id="clear" class="lite" data-icon="refresh">Start over</button></div>
+  <div id="blocks" class="bar" aria-label="Signs in your message" role="group"></div>
+  <div id="pending"></div>
+  <section id="matches" hidden>
+    <div id="options" aria-label="Gesture matches" role="group"></div>
+    <div id="block-tools" class="line">
+      <button class="lite" id="type-instead">Type instead</button>
+      <button class="lite" id="redo">Redo</button>
+      <button class="lite" id="drop">× Delete sign</button>
+    </div>
+    <p class="fine" id="caution" role="status"></p>
+  </section>
+  <div id="quick" role="group" aria-label="Lines close to your words"></div>
+  <div id="learn" hidden><strong id="learn-prompt"></strong><p class="fine">Save one pattern from three corrections. No video.</p>
+    <label class="keep-option"><input type="checkbox" id="keep-pattern" autocomplete="off">Keep on this device</label>
+    <small>Only in this browser until deleted. Otherwise, 24 hours on the server.</small>
+    <div class="bar"><button class="plain" id="approve-learning">Learn</button><button class="lite" id="decline-learning">Not now</button></div>
+  </div>
+  <div class="editor"><textarea id="words" maxlength="240" rows="4" placeholder="Type here or try a gesture…" aria-label="Your words"></textarea>
+  <div id="facts" class="bar" role="group" aria-label="Words to check first" hidden></div>
+  <div class="line"><button id="more" hidden class="lite" data-icon="star" aria-describedby="sharing" disabled>More ways to say it</button>
+  <button id="stress-toggle" class="lite" aria-expanded="false" aria-controls="stress-panel" hidden>Emphasis</button>
+  <button id="give-speech" class="lite" data-icon="book" aria-haspopup="dialog">Give a speech</button>
+  <span id="count">0 / 240</span></div>
+  <div id="curves" role="group" aria-label="Measured voice preview" hidden></div>
+  <p id="curve-key" class="fine">Higher lines mean higher pitch. Thicker lines are louder. Gaps mark pauses or sounds with no clear pitch.</p>
+  <div id="stress-panel" hidden>
+    <p>Tap a word to stress it. Tap again for automatic emphasis. Type … where you want a pause.</p>
+    <div id="stress-words" class="bar" role="group" aria-label="Word to emphasize"></div>
+  </div></div>
+  <small id="sharing" hidden>Only on request, OpenRouter receives sign choices and scores, typed words, a tone cue if present and up to three recent spoken messages.</small>
+  <p id="suggestion-status" role="status"></p>
+  <div id="suggestions"></div><button id="undo" class="lite" hidden>Undo · Restore my words</button>
+  <div class="line" id="tone-line"><h2>Your tone</h2><button id="undo-reading" class="lite" hidden>Undo tone</button><button id="hint" class="lite" hidden></button>
+    <button id="adjust-toggle" class="lite" data-icon="sliders" aria-expanded="false" aria-controls="adjust"><span>Adjust</span></button></div>
+  <div id="tones" role="group" aria-label="Tone"></div>
+  <div id="adjust" role="group" aria-label="Voice settings" hidden>
+    <div id="voices" class="bar" role="group" aria-label="Voice">
+      <button data-voice="high">Higher voice</button><button data-voice="middle">Middle voice</button><button data-voice="low">Lower voice</button>
+    </div>
+    <label id="strength-row"><span>Strength</span><input type="range" id="strength" min="0" max="100" step="5"><output for="strength"></output></label>
+    <label><span>Speed</span><input type="range" id="speed" min="0.8" max="1.2" step="0.05"><output for="speed"></output></label>
+    <label><span>Pitch</span><input type="range" id="pitch" min="-3" max="3" step="1"><output for="pitch"></output></label>
+    <label><span>Volume</span><input type="range" id="volume" min="0.1" max="1" step="0.05"><output for="volume"></output></label>
+    <div class="line"><small id="sound-note">Remembered in this browser.</small><button id="adjust-reset" class="lite">Reset</button></div>
+  </div>
+  <div class="transport">
+    <button id="preview" class="plain" data-icon="studio" disabled>See it first</button>
+    <button class="primary" id="speak" data-icon="volume" disabled>Speak</button>
+  </div>
+  <div id="compare-slot"></div>
+  <p class="fine" id="device-note" hidden>Device voices don’t provide a pitch curve.</p>
+  <button id="device" class="plain" hidden>Device voice</button>
+  <p id="output" role="status">You choose when to speak.</p>
+  <div id="confirm" hidden>
+    <strong>Remember this for next time?</strong>
+    <p id="to-save"></p>
+    <label class="keep-option"><input type="checkbox" id="keep-phrase" autocomplete="off">Keep on this device</label>
+    <small>Only in this browser until deleted. Otherwise, 24 hours on the server.</small>
+    <div class="bar"><button id="remember">Remember</button><button id="skip">Not now</button></div>
+  </div>
+</section>
+</main>
+<footer><span>250 ASL signs · teach your own · or type</span><a href="/credits" target="_blank" rel="noopener">Model &amp; sample credits</a></footer>
+<details id="privacy-info"><summary>Privacy &amp; limitations</summary>
+  <p>Each sign needs a short pause. Check the text before speaking. Do not rely on it for emergencies or medical interpretation. The recordings show landmark motion from public samples.</p>
+  <p><span id="camera-policy">Video and joint positions stay in your browser.</span> Expressive speech sends the message, tone, voice settings and optional word position to this server. The three most recent messages you spoke stay in this tab until cleared or closed. When you request writing help, OpenRouter can receive those messages, sign candidates with their scores, your typed words and a single optional expression cue such as happy. <span id="face-policy">No facial measurements are sent.</span></p>
+  <p>Your lines are kept and compared only in this browser, until you delete them. The server receives one only when you preview or speak it, or ask for writing help with it.</p>
+  <p>Remember, Save gesture and Learn save a phrase, tone and optional 128-number pattern. Choose Keep on this device to store them only in this browser. Otherwise they expire on the server in 24 hours. Use My phrases → Delete to remove both copies. Clearing cookies loses access. Anyone using this browser profile can see saved entries.</p>
+</details>
+<dialog id="library" aria-labelledby="library-title">
+  <div class="line"><h2 id="library-title">My phrases</h2><button class="lite" id="dismiss" data-icon="close" aria-label="Close"></button></div>
+  <section aria-labelledby="lines-title">
+    <div class="line"><h3 id="lines-title">Your lines</h3><small id="lines-count"></small></div>
+    <p>Write what you plan to say, one line per row. When you sign or type, the closest lines appear above your words. You choose.</p>
+    <textarea id="lines-input" rows="2" aria-label="New lines, one per row" placeholder="Thank you all for coming today."></textarea>
+    <button class="plain" id="lines-add" disabled>Add</button>
+    <p id="lines-note" role="status"></p>
+    <div id="lines-list"></div>
+    <div class="line"><button class="lite" id="lines-restore">Add the starter lines</button><button class="lite" id="lines-clear">Delete all</button></div>
+    <small id="lines-place">Kept only in this browser until you delete them.</small>
+  </section>
+  <h3>Remembered signs and gestures</h3>
+  <p>Tap a phrase to use it. Keep on this device moves it from the server to this browser until you delete it. Delete removes both copies.</p>
+  <div id="records"></div>
+  <p id="library-note" role="status"></p>
+  <button class="plain" id="forget-recent">Clear recent speech context</button>
+</dialog>
+</body></html>
