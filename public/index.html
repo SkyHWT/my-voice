@@ -17,6 +17,12 @@
 </header>
 <main>
 <section id="input" aria-label="Sign input">
+  <section id="wireless-panel" hidden aria-label="Wireless video">
+    <label><input type="checkbox" id="wireless-toggle" checked> GoPro via Wi-Fi</label>
+    <p id="wireless-status" role="status">Checking receiver…</p>
+    <code id="wireless-url"></code>
+    <small>Use this address in Quik on the same private Wi-Fi. Stop in Quik to end transmission. Uncheck to use USB.</small>
+  </section>
   <p id="link-note" role="status" hidden></p>
   <div class="poster" id="poster"><h2>Same words.<br>Your tone.</h2>
     <p>Choose from 250 signs, teach a gesture or type. Then choose how it sounds.</p>
@@ -31,7 +37,7 @@
     <div id="scenes" hidden>
       <p class="fine">Real people signing one word each, drawn as body points. Pick a scene. No camera or ASL needed.</p>
       <div id="samples" class="bar"></div>
-      <button id="talk-sample" class="lite" data-icon="chat" hidden>Keep going</button>
+      <button id="talk-sample" class="lite" data-icon="chat" hidden>Keep going: talk with the front desk</button>
     </div>
     <div id="live" hidden>
       <div id="practice" hidden>
@@ -118,7 +124,6 @@
   <div id="suggestions"></div><button id="undo" class="lite" hidden>Undo · Restore my words</button>
   <div class="line" id="tone-line"><h2>Your tone</h2><button id="undo-reading" class="lite" hidden>Undo tone</button><button id="hint" class="lite" hidden></button>
     <button id="adjust-toggle" class="lite" data-icon="sliders" aria-expanded="false" aria-controls="adjust"><span>Adjust</span></button></div>
-  <div id="feel" hidden><p><strong>Same words, another feeling.</strong> <span id="mood"></span></p><div id="feel-slot"></div></div>
   <div id="tones" role="group" aria-label="Tone"></div>
   <div id="adjust" role="group" aria-label="Voice settings" hidden>
     <div id="voices" class="bar" role="group" aria-label="Voice">
