@@ -6,6 +6,7 @@ import {plot} from './replay.mjs'
 import {Draft,Capture,FrameRate,LIMIT,changeRange,insertion} from './compose.mjs'
 import {cameraSource} from './camera-source.mjs'
 import {openCamera} from './camera.mjs'
+import {preload} from './preload.mjs'
 import {guide,inventory} from './guide.mjs'
 import {PHRASES,lookup} from './phrases.mjs'
 import {Shelf,KEY,MAX_LINES,checks,difference,leavesOut,reach,same,spans,swapped,words as spoken} from './lines.mjs'
@@ -146,7 +147,10 @@ function enableSentences([{mountSentence,privacy},live]) {
     live,
     camera:sentenceCamera(openCamera),
     mode(whole) {
-      if(whole) pane('')
+      if(whole) {
+        pane('')
+        preload({signs:false})
+      }
       limits.textContent=whole
         ? 'Sign naturally. Lower your hands for 1.5 seconds or tap Done to finish. Check the words before you speak. Not for medical, emergency or police use.'
         : localLimits
@@ -603,6 +607,7 @@ function pane(mode) {
   refreshLesson()
   show('hint',false)
   tell('')
+  if(mode==='copy' || mode==='teach') preload()
 }
 $('close').onclick = ()=>pane('')
 $('clear').onclick = ()=>{

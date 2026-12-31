@@ -1,5 +1,11 @@
 # My Voice
 
+**Same words. Your tone.** Sign, type or teach it a gesture. Check the English, choose how it should sound, then press Speak.
+
+![My Voice after Hear it three ways. The same sentence, Thank you so much, is drawn as three different voice curves for Happy, Playful and Sad.](docs/three-tones.png)
+
+The picture shows one sentence spoken in three tones. The curves are measured from the audio, so you can check the tone without hearing it. The live app is linked at the top right of the repository page, with no sign-in.
+
 My Voice helps you speak an English message in the tone you choose. Start with a sign, mix in a typed sentence and keep signing. You can teach a new gesture or use the keyboard alone. The microphone stays off unless you start a conversation.
 
 **Taking over? Start with the [handoff](HANDOFF.md).**

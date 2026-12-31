@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 MAX_SIZE = 50_000_000
 
 SOURCE = set("""
+public/preload.mjs tests/preload.test.mjs
 public/camera-source.mjs tests/camera-source.test.mjs Start-GoPro.cmd
 public/reading.mjs public/vision/smile-strength.mjs public/preferences.mjs
 tests/browser_strength.py tests/browser_preferences.py tests/test_preferences.py tests/preferences.test.mjs
@@ -42,6 +43,7 @@ OPTIONAL = {'RESULTS.md', 'LICENSE', '.gitignore'}
 
 # Asset changes must be reviewed, including changes to licenses and notices.
 PINNED = {
+    'docs/three-tones.png': '56a03c97d9835d06de6459af0f001e0aa842c73228520d268d1e1080465e916b',
     'public/asl/signs.json': 'e21e48cdc78f691f0554973c212a0bfa8bc974094f3d3c13f2682dea93dcbcf1',
     'public/art/dm-sans/LICENSE.txt': '2af94f4fb533be8fa23282eb33e08ca311ddf47c2f32777e2040b282deeec65c',
     'public/art/dm-sans/dm-sans.woff2': 'd9c47d4d3a742912d96a286753e8149c1cb6a1bee6a3abb78d8919c47f22e31b',
