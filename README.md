@@ -1,5 +1,11 @@
 # My Voice
 
+### GoPro Webcam on Windows
+
+Use Python 3.11+ and Chrome. Connect the GoPro over USB, keep GoPro Webcam running and close Show Preview. Run Start-GoPro.cmd (localhost port 8765). Choose Copy a sign → Open camera and grant permission. Auto prefers a single visible GoPro Webcam. If the driver shows a logo without a live picture, choose the built-in camera manually under Camera source · GoPro. After reconnecting, press Open camera to rescan in Auto mode. If several devices match, select one manually. Click Open camera again and cover the GoPro lens briefly to verify the source. Switching stops capture. The choice lasts for this page only. If the driver still shows a placeholder, check USB and close competing camera apps. This integration uses a browser video input, with no direct Wi-Fi or RTMP receiver.
+
+The local launcher starts the base app without hosted connectors. For the original managed conversation setup see CONVERSATION.md.
+
 My Voice helps you speak an English message in the tone you choose. Start with a sign, mix in a typed sentence and keep signing. You can teach a new gesture or use the keyboard alone. The microphone stays off unless you start a conversation.
 
 **Taking over? Start with the [handoff](HANDOFF.md).**

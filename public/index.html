@@ -69,6 +69,14 @@
   <button id="faster" hidden>Read faster</button>
   <p id="sample-truth" class="fine"></p>
   <p class="fine" id="scope">Lower your hands between signs. My Voice reads one sign at a time. It is not a full sign language translator.</p>
+  <details id="camera-options">
+    <summary>Camera source · GoPro</summary>
+    <label for="camera-select">Video input</label>
+    <select id="camera-select" disabled></select>
+    <div><button class="plain" id="camera-gopro">Use GoPro Webcam</button>
+    <button class="lite" id="camera-refresh">Refresh cameras</button></div>
+    <p class="fine" role="status" id="camera-note"></p>
+  </details>
   <p class="privacy" data-icon="lock">Camera images stay on this device.</p>
 </section>
 <section class="paper" aria-label="Speech composer">

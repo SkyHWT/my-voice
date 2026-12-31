@@ -1,3 +1,4 @@
+import {cameraSource,watchCamera,onSourceChange} from './camera-source.mjs'
 // Holistic sees the unmirrored video. Mirror only the preview with CSS.
 import { createRestTracker } from './resting.mjs'
 import { assembleFrame } from './recognition.mjs'
@@ -107,14 +108,17 @@ export async function openCamera(video, onFrame, onError, signal, {sentence=fals
   let detector, stream, raf, ready = false, stopped = false, lastVideo = -1, lastTime = -Infinity
   let cancelOpening, trial = null
   const cancelled = new Promise((_, reject) => { cancelOpening = reject })
+  let unwatch
+  const unsubscribe = onSourceChange(() => fail(new Error('Camera changed. Open camera again.')))
   function stop() {
     if (stopped) return
     stopped = true
+    unsubscribe()
+    unwatch?.()
     signal?.removeEventListener('abort', stop)
     window.removeEventListener('pagehide', stop)
     if (raf !== undefined) cancelAnimationFrame(raf)
     for (const track of stream?.getTracks() || []) {
-      track.removeEventListener('ended', ended)
       track.stop()
     }
     if (stream && video.srcObject === stream) {
@@ -180,19 +184,21 @@ export async function openCamera(video, onFrame, onError, signal, {sentence=fals
     } : local
     let media
     try {
-      media = await devices.getUserMedia({audio:false, video:desired})
+      media = await cameraSource.request(desired,signal)
     } catch (error) {
       // Some older drivers reject even ideal formats. Never retry a denial,
       // or start another request after the user has switched away.
-      if (stopped || !sentence || !['OverconstrainedError','ConstraintNotSatisfiedError','NotFoundError'].includes(error.name)) throw error
-      media = await devices.getUserMedia({audio:false, video:local})
+      if (stopped || cameraSource.goPro || !sentence || !['OverconstrainedError','ConstraintNotSatisfiedError','NotFoundError'].includes(error.name)) throw error
+      media = await cameraSource.request(local,signal)
     }
     if (stopped) {
       media.getTracks().forEach(track => track.stop())
       return
     }
     stream = media
-    for (const track of media.getVideoTracks()) track.addEventListener('ended', ended)
+    const track = media.getVideoTracks()[0]
+    if (!track || track.readyState === 'ended') throw new Error('Camera disconnected.')
+    unwatch = watchCamera(track, devices, ended)
     video.muted = true
     video.playsInline = true
     video.srcObject = media
