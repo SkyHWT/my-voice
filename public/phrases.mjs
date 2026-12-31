@@ -40,9 +40,11 @@ export const PHRASES = Object.freeze({
   who: "Who is that?"
 })
 // Recorded signs to try without a camera. The model reads the recording first.
-// `text` is offered only if the word it found is the one named here.
+// `text` is offered only if the word it found is the one named here. The same
+// sign can open two scenes, because the place decides what you say next.
 export const SCENES = Object.freeze([
-  {label:'hello',scene:'Meeting someone',text:PHRASES.hello,tone:'happy'},
+  {label:'hello',scene:'At a party',text:PHRASES.hello,tone:'happy'},
+  {label:'hello',scene:'At the clinic',text:"Hello! I'm here for my appointment.",tone:'gentle',talk:true},
   {label:'blue',scene:'Shopping',text:'Do you have this in blue?'},
   {label:'giraffe',scene:'At the zoo',text:'Look at the giraffe!',tone:'playful'},
   {label:'quiet',scene:'Late at night',text:'Could you be a little quieter, please?',tone:'gentle'},

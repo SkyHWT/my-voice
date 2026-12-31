@@ -56,7 +56,7 @@ const reading = messageReading(player,{undo:$('undo-reading'), note:$('sound-not
 const recent = []
 const shelf = new Shelf()
 // Where the last signed sentence sits in the message, and the last line used.
-let said = null, taken = '', sampled = ''
+let said = null, taken = '', sampled = null, talk = null
 let playback = 0, retry = false
 const canPlay = () => draft.text.trim() && draft.text.length <= LIMIT
 let stressText='', keyword=null, unstressed='', graphs=[], speakingTone=null
@@ -434,8 +434,7 @@ function offerLines(span){
   const record=only && saved.find(v=>v.label===only && v.expires>Date.now()/1000)
   // A sign like "please" is too common to search for, so it has a fixed line.
   const usual=PHRASES[only] && shelf.find(PHRASES[only])
-  const sample=active==='watch' && SCENES.find(({label})=>label===only)
-  const scene=sample && {...sample,...shelf.find(sample.text)}
+  const scene=active==='watch' && sampled?.label===only && {...sampled,...shelf.find(sampled.text)}
   const lines=[record,scene,usual,...shelf.offer(whole && span.wide ? slice(span.wide) : part,typed,needs,search)].filter((line,i,all)=>
     line && all.findIndex(other=>other && same(other.text,line.text))===i)
   for(const line of lines.slice(0,3)){
@@ -695,15 +694,16 @@ async function read(data,id) {
     }
   }
 }
-async function sample(label) {
+async function sample(scene) {
   pane('watch')
   redoSlot=null
   // The next scene replaces the last one's words. Anything you changed stays.
-  const last=SCENES.find(({label})=>label===sampled)
-  if(last && low.length===0 && [last.label,last.text].includes(draft.text))startOver()
-  sampled=label
+  if(sampled && !low.length && [sampled.label,sampled.text].includes(draft.text))startOver()
+  sampled=scene
+  const {label}=scene
+  show('talk-sample',Boolean(talk && scene.talk))
   const id = revision
-  for (const b of $('samples').children) pressed(b,b.dataset.clip===label)
+  for (const b of $('samples').children) pressed(b,b.textContent===scene.scene)
   tell('Loading the recorded motion…')
   try {
     clips ??= await getClips()
@@ -718,8 +718,8 @@ async function sample(label) {
     }
   } catch { if (id===revision) tell('Could not read this sample. Try again or type instead.') }
 }
-$('watch').onclick = ()=>sample('hello')
-for (const {label,scene} of SCENES) action(scene,()=>sample(label),$('samples')).dataset.clip=label
+$('watch').onclick = ()=>sample(SCENES[0])
+for (const scene of SCENES) action(scene.scene,()=>sample(scene),$('samples')).dataset.clip=scene.label
 $('copy').onclick = ()=>pane('copy')
 $('teach').onclick = $('teach-it').onclick = ()=>pane('teach')
 $('reset-takes').onclick = ()=>pane('teach')
@@ -1206,7 +1206,15 @@ invited.then(()=>fetch('/api/health')).then(r=>r.json()).then(data=>{
   }
   // Conversation Mode comes only with a caption connector.
   if(data.listen===true) Promise.all([import('./conversation.mjs'),styles('/conversation.css')])
-    .then(([m])=>m.mountConversation(document.querySelector('header nav'),document.querySelector('main'))).catch(()=>{})
+    .then(([m])=>{
+      talk=m.mountConversation(document.querySelector('header nav'),document.querySelector('main'),line=>{
+        useText(line.text)
+        noticeTone(line.tone)
+        status('Check your words and tone, then press Speak.')
+        document.querySelector('.paper').scrollIntoView({block:'start'})
+      })
+      $('talk-sample').onclick=()=>{pane('');talk.sample()}
+    }).catch(()=>{})
   player.expressive=!!data.voice
   // No button that can only fail. It comes with the writing connector.
   connector=data.connector===true

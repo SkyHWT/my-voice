@@ -85,3 +85,21 @@ test('a piece is a complete WAV file', () => {
   assert.deepEqual([view.getUint32(24, true), view.getUint16(22, true), view.getUint16(34, true), view.getUint32(40, true)], [16000, 1, 16, 8])
   assert.deepEqual([0, 1, 2, 3].map(i => view.getInt16(44 + i * 2, true)), [0, 32767, -32767, 32767])
 })
+
+test('the front desk sample has sound the captions accept, and a reply for every line', async () => {
+  const {CLINIC, samples} = await import('../public/clinic.mjs'), {TONES} = await import('../public/phrases.mjs')
+  const {readFile} = await import('node:fs/promises')
+  assert.equal(CLINIC.length, 3)
+  for (const {audio, text, replies} of CLINIC) {
+    const file = await readFile(new URL('../public' + audio, import.meta.url))
+    const sound = samples(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength))
+    assert.ok(sound.length > 2 * RATE && sound.length < 7 * RATE)
+    assert.ok(sound.every(v => Math.abs(v) <= 1) && sound.some(v => Math.abs(v) > .15))
+    // Wrapped again for the caption service, the samples are the ones in the file.
+    const sent = Buffer.from(wav(sound)).subarray(44)
+    assert.equal(sent.length, file.length)
+    for (let i = 0; i < file.length; i += 2) assert.ok(Math.abs(sent.readInt16LE(i) - file.readInt16LE(i)) <= 1)
+    assert.ok(text.endsWith('?') && replies.length === 2)
+    for (const reply of replies) assert.ok(TONES.includes(reply.tone) && reply.text.length <= 240)
+  }
+})

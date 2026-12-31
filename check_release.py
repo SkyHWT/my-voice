@@ -19,7 +19,7 @@ public/camera-source.mjs tests/camera-source.test.mjs Start-GoPro.cmd
 public/reading.mjs public/vision/smile-strength.mjs public/preferences.mjs
 tests/browser_strength.py tests/browser_preferences.py tests/test_preferences.py tests/preferences.test.mjs
 tests/resting.test.mjs tests/smile-strength.test.mjs tests/gesture-stress.mjs tests/gesture-stress.test.mjs
-listen.py public/conversation.mjs public/conversation.css public/listening.mjs public/listen-worklet.js
+listen.py public/conversation.mjs public/clinic.mjs public/conversation.css public/listening.mjs public/listen-worklet.js
 tests/test_listen.py tests/listening.test.mjs tests/browser_conversation.py
 eval/captions.py eval/captions.json CONVERSATION.md HANDOFF.md
 iris.py iris_live.py public/iris.mjs public/iris-live.mjs public/iris.css SPRITE.md
@@ -43,6 +43,9 @@ OPTIONAL = {'RESULTS.md', 'LICENSE', '.gitignore'}
 
 # Asset changes must be reviewed, including changes to licenses and notices.
 PINNED = {
+    'public/clinic/1.pcm': 'fde313e2bc8bd2dddd8163e6f7724dac706af4c60d9c475de7bfb25d557f2fe6',
+    'public/clinic/2.pcm': '1dde20b9f72bfd44fea2e06eddfabd9bb9b8ed39b0ce3e78e3214ba2dbff45a8',
+    'public/clinic/3.pcm': 'a056913ccb915e9396d3a605c7db57cc745043898062bbea7919f242a2b8e410',
     'docs/three-tones.png': '56a03c97d9835d06de6459af0f001e0aa842c73228520d268d1e1080465e916b',
     'public/asl/signs.json': 'e21e48cdc78f691f0554973c212a0bfa8bc974094f3d3c13f2682dea93dcbcf1',
     'public/art/dm-sans/LICENSE.txt': '2af94f4fb533be8fa23282eb33e08ca311ddf47c2f32777e2040b282deeec65c',

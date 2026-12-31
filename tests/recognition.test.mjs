@@ -187,8 +187,9 @@ test('real WASM session reads six landmark samples using the full vocabulary', a
 
 test('every sample scene is read with confidence, even with fewer frames or a cut end', async () => {
   const clips = await getClips()
-  assert.equal(SCENES.length, 5)
-  assert.equal(new Set(SCENES.map(s => s.scene)).size, 5)
+  assert.equal(SCENES.length, 6)
+  assert.equal(new Set(SCENES.map(s => s.scene)).size, 6)
+  assert.equal(new Set(SCENES.map(s => s.text)).size, 6)
   for (const { label, scene, text, tone } of SCENES) {
     // The button must not give away the word before the model reads it.
     assert.ok(!scene.toLowerCase().includes(label), scene)

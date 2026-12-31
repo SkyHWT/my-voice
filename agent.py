@@ -38,7 +38,7 @@ TYPES = {'.mjs':'text/javascript', '.js':'text/javascript', '.wasm':'application
          '.md':'text/plain; charset=utf-8', '.woff2':'font/woff2'}
 VOICE_WAIT = 2 # seconds
 # Conversation Mode's files, served only with a Deepgram connector.
-LISTENING = ('conversation.mjs','conversation.css','listening.mjs','listen-worklet.js')
+LISTENING = ('conversation.mjs','clinic.mjs','conversation.css','listening.mjs','listen-worklet.js')
 LIMITS = {'speak': (24,120), 'memory': (60,600), 'suggest': (6,30), 'invite': (6,60), 'listen': (40,160)}
 POLICY = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
           "img-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; "

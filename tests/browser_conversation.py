@@ -282,9 +282,66 @@ def clear(page, fake, size):
     new_partner(page)
 
 
+DESK = ['Hi there! Do you have an appointment today?',
+        "Great, you're all checked in. Is there anything you need for your visit?",
+        'Of course. The interpreter will be here in fifteen minutes. Is that okay?']
+REPLIES = ['Yes, at 3:30 with Dr. Lee.', "I'm deaf. Could I have an ASL interpreter, please?", 'Yes, thank you so much!']
+
+
+def clinic(page, fake, size):
+    # The sample needs no microphone and says nothing until Speak.
+    page.open(*size)
+    page.wait("q('#conversation-open')")
+    page.click('#watch')
+    page.wait("pressed('#options')?.dataset.label==='hello'")
+    check(page.js("q('#talk-sample').hidden"), 'The front desk belongs to the clinic scene')
+    page.click('#samples button:nth-child(2)')
+    page.wait("pressed('#options')?.dataset.label==='hello' && !q('#talk-sample').hidden")
+    page.image('conversation-clinic-scene')
+    fake.text = DESK[0]
+    page.click('#talk-sample')
+    for step, (line, reply) in enumerate(zip(DESK, REPLIES)):
+        page.wait(f"partners().length==={step + 1} && partners()[{step}].dataset.state!=='hearing' && !q('#replies').hidden", 20)
+        check(page.js(f"partners()[{step}].querySelector('p').textContent") == line, 'Wrong caption for the front desk')
+        check(page.js(f"partners()[{step}].innerText.includes('Front desk') && state()==='sample'"), 'The desk needs its own name')
+        check(page.js("q('#replies').querySelectorAll('button').length===2"), 'Expected two replies')
+        page.image(f'conversation-clinic-{step}')
+        page.click('#replies button')
+        check(page.js('value()') == reply, 'The reply did not reach the editor')
+        check(page.js("!trace.some(([kind])=>kind==='/api/speak') && q('#turns').children.length===" + str(2 * step + 1)),
+              'A reply was spoken without Speak')
+        if not page.js("q('#hint').hidden"):
+            page.click('#hint')
+        page.image(f'conversation-clinic-{step}-reply')
+        if step == 1:
+            fake.status = 503  # The script stands in when captions fail.
+        elif step == 0:
+            fake.text = DESK[1]
+        page.js('trace.length=0')
+        page.click('#speak')
+        page.wait(f"q('#turns').querySelectorAll('li[data-who=you]').length==={step + 1}")
+        page.js("trace=trace.filter(([kind])=>kind!=='/api/speak'); void 0")
+    page.wait("state()==='off' && q('#listen-status').textContent.includes('qualified interpreter')")
+    check(page.js("partners().map(p=>p.dataset.state).join()") == 'final,final,script', 'A script must not pass for a caption')
+    check(page.js('!micCalls') and len(fake.calls) == 3, 'The sample used the microphone or sent extra audio')
+    page.image('conversation-clinic-end')
+    # Clear, real listening and Close each end a sample while the desk is still talking.
+    fake.status = 200
+    for button, ended in [('#conversation-clear', "state()==='off'"), ('#listen', "state()==='asking'"),
+                          ('#conversation-close', "q('#conversation').hidden")]:
+        page.js("q('#listen-agreement').hidden || q('#listen-decline').click(); q('#conversation-sample').click()")
+        page.wait("state()==='sample' && partners().at(-1)?.dataset.state==='hearing'")
+        time.sleep(.3)
+        page.js(f"q('{button}').click()")
+        page.wait(ended)
+    time.sleep(4)  # Longer than the desk's first line.
+    check(page.js("q('#replies').hidden && !q('#turns li') && !micCalls"), 'A sample went on after it was ended')
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--screens', type=Path)
+    cli.add_argument('--width', type=int, choices=(390, 1440), help='Test one size only')
     args = cli.parse_args()
     if args.screens:
         args.screens = args.screens.resolve()
@@ -303,9 +360,11 @@ def main():
         with patch.object(agent, 'can_speak', return_value=True), patch.object(agent.voice, 'synthesize', speech), \
                 session(app, Path(folder), args.screens) as page:
             for size in [(390, 844), (1440, 900)]:
+                if args.width not in (None, size[0]):
+                    continue
                 disabled(page, app, size)
                 print(size, 'disabled passed', flush=True)
-                for test in (consent, captions, playback, signing, clear):
+                for test in (consent, captions, playback, signing, clear, clinic):
                     fake.calls, fake.status, fake.text = [], 200, 'Hello.'
                     try:
                         test(page, fake, size)

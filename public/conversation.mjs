@@ -1,14 +1,19 @@
 import {icon} from './icons.mjs'
 import {setListening} from './speech.mjs'
 import {Segmenter, openMicrophone, wav} from './listening.mjs'
+import {CLINIC, RATE, samples} from './clinic.mjs'
 
 const AGREED = {'Content-Type': 'audio/wav', 'X-My-Voice': '1', 'X-Listen-Consent': 'agreed-v1'}
 const OFFLINE = 'No connection. This part is kept here until you try again.'
 const TAIL = 400                   // ms to wait for the room to go quiet after our own voice
 const KEPT = 200                   // turns on the page
+const LATE = 5000                  // ms a sample waits for its caption after the desk stops talking
+const BEAT = 700                   // ms before the desk answers
+const OVER = 'End of the sample. At a real visit, ask for a qualified interpreter. My Voice is not for medical interpretation.'
 
 // Captions for the other person, next to what you say. The draft in the editor is never touched.
-export function mountConversation(nav, main) {
+// `use` puts a sample reply in the editor. Only Speak says it.
+export function mountConversation(nav, main, use = () => {}) {
   const open = document.createElement('button')
   open.id = 'conversation-open'
   open.className = 'plain'
@@ -32,7 +37,8 @@ export function mountConversation(nav, main) {
     </div>
     <ol id="turns" tabindex="0" aria-label="Conversation"></ol>
     <p id="turns-empty">Partner’s words appear here. What you speak with My Voice appears here too.</p>
-    <div id="listen-bar"><button id="listen" class="plain"></button><p id="listen-status" role="status"></p></div>
+    <div id="replies" role="group" aria-label="Sample replies" hidden></div>
+    <div id="listen-bar"><button id="listen" class="plain"></button><button id="conversation-sample" class="lite">Try a sample: clinic front desk</button><p id="listen-status" role="status"></p></div>
     <p class="fine">Captions can be wrong. Ask again when a name, a number or a “not” matters. This text stays in this tab until you clear or close it.</p>`
   main.before(root)
   const privacy = document.createElement('p')
@@ -42,6 +48,7 @@ export function mountConversation(nav, main) {
   const list = $('turns')
 
   let state, agreed = false, wanted = false, playing = false, session = null, timer
+  let talk = null                  // the sample conversation, while one is running
   const turns = new Map()
   const segmenter = new Segmenter({
     onStart: id => add(id),
@@ -55,18 +62,20 @@ export function mountConversation(nav, main) {
     const on = next === 'listening' || next === 'paused'
     $('listen-agreement').hidden = next !== 'asking'
     $('listen-bar').hidden = next === 'asking'
+    $('conversation-sample').hidden = next !== 'off'
     $('listen').innerHTML = on || next === 'opening' ? '<i aria-hidden="true"></i>Stop listening' : 'Start listening'
     $('listen').setAttribute('aria-pressed', String(on))
     open.classList.toggle('recording', on)
     $('listen-status').textContent = message ?? {
       off: 'The microphone is off.', asking: '', opening: 'Opening the microphone…',
-      listening: 'Microphone on. Listening to your partner.', paused: 'Paused while My Voice speaks.'}[next]
+      listening: 'Microphone on. Listening to your partner.',
+      sample: 'A made-up front desk with a computer voice and live captions. The microphone is off.', paused: 'Paused while My Voice speaks.'}[next]
   }
 
-  function row(who, stage) {
+  function row(who, stage, name = who === 'you' ? 'You' : 'Partner') {
     const item = document.createElement('li')
     item.dataset.who = who
-    item.innerHTML = `<strong>${who === 'you' ? 'You' : 'Partner'}<small></small></strong><p></p>`
+    item.innerHTML = `<strong>${name}<small></small></strong><p></p>`
     $('turns-empty').hidden = true
     $('conversation-clear').disabled = false
     // Follow the conversation, unless someone is reading further up.
@@ -80,7 +89,7 @@ export function mountConversation(nav, main) {
   function write(item, stage, text) {
     const follow = list.scrollHeight - list.scrollTop - list.clientHeight < 60
     item.dataset.state = stage
-    item.querySelector('small').textContent = {hearing: 'Hearing…', draft: 'Draft', writing: 'Finishing…', failed: 'Not captioned'}[stage] ?? ''
+    item.querySelector('small').textContent = {hearing: 'Hearing…', draft: 'Draft', writing: 'Finishing…', failed: 'Not captioned', script: 'No caption. This is the script.'}[stage] ?? ''
     item.querySelector('p').textContent = text
     item.querySelector('.retry')?.remove()
     if (follow) list.scrollTop = list.scrollHeight
@@ -184,6 +193,7 @@ export function mountConversation(nav, main) {
   }
   addEventListener('my-voice-playback', ({detail}) => {
     playing = detail
+    if (playing) talk?.quiet()
     clearTimeout(timer)
     if (!session?.mic) return
     if (playing) { if (state === 'listening') pause() }
@@ -194,11 +204,79 @@ export function mountConversation(nav, main) {
     }, TAIL)
   })
   addEventListener('my-voice-said', ({detail}) => {
-    if (!root.hidden) write(row('you', 'final'), 'final', detail.text)
+    if (root.hidden) return
+    write(row('you', 'final'), 'final', detail.text)
+    if (!talk?.waiting) return
+    talk.waiting = false
+    $('replies').hidden = true
+    talk.step++
+    if (talk.step < CLINIC.length) talk.timer = setTimeout(desk, BEAT, talk)
+    else { endSample(); show('off', OVER) }
   })
+
+  // A sample conversation. The desk's recorded line is played and captioned like a real partner's.
+  function endSample() {
+    if (!talk) return
+    clearTimeout(talk.timer)
+    talk.quiet()
+    talk.context.close().catch(() => {})
+    talk = null
+    $('replies').hidden = true
+  }
+  function sample() {
+    clear()
+    root.hidden = false
+    open.setAttribute('aria-expanded', 'true')
+    talk = {step: 0, waiting: false, quiet() {}, context: new (globalThis.AudioContext || globalThis.webkitAudioContext)()}
+    talk.context.resume().catch(() => {})
+    show('sample')
+    desk(talk)
+  }
+  function play(mine, sound) {
+    return new Promise(done => {
+      const buffer = mine.context.createBuffer(1, sound.length, RATE), source = mine.context.createBufferSource()
+      buffer.getChannelData(0).set(sound)
+      source.buffer = buffer
+      source.connect(mine.context.destination)
+      // A browser that blocks sound must not hold up the captions.
+      const limit = setTimeout(done, sound.length / RATE * 1000 + 500)
+      source.onended = () => { clearTimeout(limit); done() }
+      mine.quiet = () => { try { source.stop() } catch { /* It already ended. */ } }
+      source.start()
+    })
+  }
+  async function desk(mine) {
+    const {audio, text, replies} = CLINIC[mine.step], item = row('partner', 'hearing', 'Front desk')
+    root.scrollIntoView({block: 'nearest'})
+    let heard = ''
+    try {
+      const sound = samples(await (await fetch(audio)).arrayBuffer())
+      if (talk !== mine) return
+      const words = caption(wav(sound)).then(data => data.text, () => '')
+      await play(mine, sound)
+      heard = await Promise.race([words, new Promise(late => setTimeout(late, LATE, ''))])
+    } catch { /* The script stands in for the caption. */ }
+    if (talk !== mine) return
+    write(item, heard ? 'final' : 'script', heard || text)
+    mine.waiting = true
+    const box = $('replies'), title = document.createElement('p')
+    title.className = 'fine'
+    title.textContent = 'Tap a reply, check the tone and press Speak. Or sign or type your own.'
+    box.replaceChildren(title, ...replies.map(line => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'quick'
+      button.textContent = line.text
+      button.onclick = () => use(line)
+      return button
+    }))
+    box.hidden = false
+    root.scrollIntoView({block: 'nearest'})
+  }
 
   // The next conversation may be with someone else, so ask for agreement again.
   function clear(message) {
+    endSample()
     segmenter.reset()
     closeMicrophone()
     wanted = agreed = false
@@ -221,10 +299,12 @@ export function mountConversation(nav, main) {
     root.scrollIntoView({block: 'nearest'})
   }
   $('listen').onclick = () => {
-    if (state !== 'off') stop()
+    if (state === 'sample') { endSample(); show('asking') }
+    else if (state !== 'off') stop()
     else if (agreed) start()
     else show('asking')
   }
+  $('conversation-sample').onclick = sample
   $('listen-agree').onclick = () => { agreed = true; start() }
   $('listen-decline').onclick = () => show('off')
   $('conversation-clear').onclick = () => clear('Conversation cleared. The microphone is off.')
@@ -234,5 +314,5 @@ export function mountConversation(nav, main) {
   })
   addEventListener('pagehide', closeMicrophone)
   show('off')
-  return {close}
+  return {close, sample}
 }

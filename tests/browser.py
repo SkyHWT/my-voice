@@ -654,7 +654,7 @@ def test_articles(page,size):
               'Text too small to read')
         page.image('page-'+path[1:])
 
-SCENES = [('hello','Hello! How are you?','happy'), ('blue','Do you have this in blue?',None),
+SCENES = [('hello','Hello! How are you?','happy'), ('hello',"Hello! I'm here for my appointment.",'gentle'), ('blue','Do you have this in blue?',None),
           ('giraffe','Look at the giraffe!','playful'), ('quiet','Could you be a little quieter, please?','gentle'),
           ('police','Please call the police.',None)]
 
@@ -663,12 +663,13 @@ def test_scenes(page):
     page.click('#watch')
     check(page.js("[...document.querySelectorAll('#samples button')].map(b=>b.dataset.clip)")==[s[0] for s in SCENES],
           'Missing scene')
-    for sign,line,tone in SCENES:
-        page.click(f'[data-clip={sign}]')
-        page.wait(f"pressed('#options')?.dataset.label==='{sign}' && pressed('#samples').dataset.clip==='{sign}'")
+    for n,(sign,line,tone) in enumerate(SCENES,1):
+        page.click(f'#samples button:nth-child({n})')
+        page.wait(f"pressed('#options')?.dataset.label==='{sign}' && pressed('#samples')===q('#samples button:nth-child({n})')")
+        check(page.js("document.querySelectorAll('#samples [aria-pressed=true]').length===1"),'More than one scene is selected')
         if page.screens:
             time.sleep(.45)
-        page.image('scene-'+sign)
+        page.image(f'scene-{n}')
         check(page.js('value()')==sign and page.js("q('#blocks').childElementCount===1"),
               'A new scene should replace the last one')
         check(page.js("q('#sample-truth').textContent.includes(pressed('#samples').dataset.clip)"),'No recorded label')
