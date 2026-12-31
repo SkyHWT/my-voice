@@ -81,36 +81,56 @@ Without the option, the button, scripts and route do not exist.
 
 ## Test report
 
-Status on December 31, 2026. **The connection to the real Deepgram service has not been tested yet.** Everything below ran against a pretend Deepgram server that exists only in the test files. It shows that the app behaves correctly. It says nothing about caption accuracy or speed.
+Status on December 31, 2026. The real path works: page → our server on a Fly.io Sprite → official Deepgram connector → Nova-3 → caption. The deployment is private.
+
+### Proof of the real connector
+
+The Sprite sent a recording to the connector gateway. Deepgram answered with HTTP 200 and these details:
+
+| Field | Value |
+|---|---|
+| Model | `general-nova-3`, version `2026-12-23.19777` |
+| Request ID | `01a2ca58-5d73-7340-9d58-1fb0a40fe42c`, created 2026-12-31 04:25:18 UTC |
+| Audio checksum in the reply | Same as the file we sent |
+| Caption | “Could you say that last part again?” (correct) |
+
+The connector grants access to one Sprite. Its key is not in the code, the Sprite or the browser.
 
 ### Measured with real Deepgram
 
-| Measure | Result |
-|---|---|
-| Real call through the Fly connector | Not done yet. The connector still needs a key |
-| Word error rate, 30 sentences, clean and with noise | Not measured yet |
-| Median and P95 caption latency | Not measured yet |
-| Time to first partial | Does not apply. This is not streaming |
-| Audio sent and cost | None |
+30 short sentences, each clean and with pink noise at 10 dB below the voice. Three macOS system voices read them. **This is clear synthetic speech, not people in a real room, so expect more errors in use.**
+
+| Measure | Clean | With noise | All |
+|---|---:|---:|---:|
+| Word error rate | 0 of 212 words, 0.0% | 2 of 212 words, 0.9% | 2 of 424 words, 0.5% |
+| Median time, server request to caption | 226 ms | 231 ms | 229 ms |
+| 95th percentile | 481 ms | 518 ms | 484 ms |
+| Failed requests | 0 of 30 | 0 of 30 | 0 of 60 |
+
+- Both errors came with a reported confidence of 1.0: “a receipt” became “the receipt”, and “waiting in line” became “waging in line”. The score cannot be used to spot mistakes.
+- In a separate run of the whole page, the spoken name *Nguyen* became “Winn”. The five names in the test set were easier. Always check names.
+- Times are measured on the Sprite. A visitor also waits for the 0.7-second pause that ends a turn and for their own connection. In our page run a caption request took 1.7–2.1 seconds, but an empty request through the same private test tunnel already took about 1.1 seconds. We have no figure yet for an ordinary visitor.
+- Time to first partial does not apply. This is not streaming.
+- Usage in these tests: 68 requests and about 166 seconds of audio, plus the 18-second sample Fly sends when a key is saved. At an assumed $0.0077 a minute that is about $0.02, far below Deepgram's free sign-up credit. Check the current price before a public launch.
 
 ### Requested tests
 
 | # | Test | Result | How it was tested |
 |---|---|---|---|
-| 1 | Standard English conversation | Flow passed, accuracy not measured | Chrome, recorded test voice, pretend captions |
-| 2 | Background noise | Steady noise sends nothing. Accuracy not measured | Automated test of turn detection |
-| 3 | Names, numbers, negation, special vocabulary | Not measured. 30 sentences are ready in `eval/` | Needs real Deepgram |
+| 1 | Standard English conversation | Passed, synthetic voice. One name was wrong | Chrome with the real connector |
+| 2 | Background noise | 2 of 212 words wrong at 10 dB. Steady noise alone sends nothing | Real Deepgram, and a test of turn detection |
+| 3 | Names, numbers, negation, special vocabulary | All 20 sentences correct, clean and with noise. *Nguyen* failed in test 1 | Real Deepgram |
 | 4 | Microphone denied | Passed | Chrome |
-| 5 | Connector failure | Passed: 401, 402, 403, 429, 500, broken replies, timeout | Server test and Chrome |
-| 6 | Network loss and recovery | Passed. The same recording is sent by **Try again** | Chrome |
-| 7 | Switching between signing and listening | Passed | Chrome, recorded signer |
-| 8 | No captions of our own voice | Passed. Sound recorded during playback was never sent | Chrome, marker tones |
+| 5 | Connector failure | Passed: 401, 402, 403, 429, 500, broken replies, timeout | Simulated failures, server test and Chrome |
+| 6 | Network loss and recovery | Passed. The same recording is sent by **Try again** | Chrome with the network switched off, pretend captions |
+| 7 | Switching between signing and listening | Passed | Chrome, recorded signer, pretend captions |
+| 8 | No captions of our own voice | Passed. Sound recorded during playback was never sent | Chrome, marker tones, pretend captions. No real loudspeaker test yet |
 | 9 | Phone and desktop layout | Passed at 390 × 844 and 1440 × 900 | Chrome. No real phone yet |
 | 10 | Signs and emotional speech still work | Passed | All earlier test groups, rerun on this branch |
 
 Totals: 169 page tests, 106 server tests and all browser groups passed. The new part has 8 page tests, 9 server tests and 6 browser scenarios at two sizes. An independent test pass found one bug: **Clear** left the microphone on. It is fixed and covered.
 
-To measure accuracy once a connector is set, run this on a Mac. It makes the audio with three system voices, so the result describes synthetic speech, not real people.
+To repeat the accuracy test on a Mac with a connected server:
 
 ```sh
 python3 -B eval/captions.py --url http://127.0.0.1:8080/api/listen --out ../captions-results.json
