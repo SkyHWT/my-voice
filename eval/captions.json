@@ -1,0 +1,36 @@
+[
+  {"id": "c01", "kind": "conversation", "text": "How was your trip home?"},
+  {"id": "c02", "kind": "conversation", "text": "Would you like the seat by the window?"},
+  {"id": "c03", "kind": "conversation", "text": "I left your keys on the kitchen counter."},
+  {"id": "c04", "kind": "conversation", "text": "Could you say that last part again?"},
+  {"id": "c05", "kind": "conversation", "text": "Let's meet outside the library after lunch."},
+  {"id": "c06", "kind": "conversation", "text": "Do you want a receipt for that?"},
+  {"id": "c07", "kind": "conversation", "text": "I'll hold the door while you bring the bags in."},
+  {"id": "c08", "kind": "conversation", "text": "What would you like to drink?"},
+  {"id": "c09", "kind": "conversation", "text": "Thanks for waiting in line with me."},
+  {"id": "c10", "kind": "conversation", "text": "Which stop is closest to the park?"},
+
+  {"id": "n01", "kind": "names", "text": "Maya Patel is here for her appointment."},
+  {"id": "n02", "kind": "names", "text": "Can you put me through to Jordan Lee?"},
+  {"id": "n03", "kind": "names", "text": "The reservation is under Elena Garcia."},
+  {"id": "n04", "kind": "names", "text": "Please give this envelope to Marcus Reed."},
+  {"id": "n05", "kind": "names", "text": "Aisha Khan will show you around."},
+
+  {"id": "q01", "kind": "numbers", "text": "Table twelve is ready for your party of four."},
+  {"id": "q02", "kind": "numbers", "text": "The bus leaves at 8:30 in the morning."},
+  {"id": "q03", "kind": "numbers", "text": "Your total comes to $14.50."},
+  {"id": "q04", "kind": "numbers", "text": "The wait is about twenty-five minutes."},
+  {"id": "q05", "kind": "numbers", "text": "A replacement card costs five dollars."},
+
+  {"id": "g01", "kind": "negation", "text": "I didn't order the soup."},
+  {"id": "g02", "kind": "negation", "text": "Please do not share my address."},
+  {"id": "g03", "kind": "negation", "text": "The elevator isn't working today."},
+  {"id": "g04", "kind": "negation", "text": "There are no peanuts in this dish."},
+  {"id": "g05", "kind": "negation", "text": "We can't change the delivery date."},
+
+  {"id": "s01", "kind": "specialized", "text": "Would you like a sign language interpreter?"},
+  {"id": "s02", "kind": "specialized", "text": "The auditorium has a hearing loop and live captions."},
+  {"id": "s03", "kind": "specialized", "text": "Check the microphone permissions in your browser settings."},
+  {"id": "s04", "kind": "specialized", "text": "The receptionist can scan your insurance card."},
+  {"id": "s05", "kind": "specialized", "text": "Did the pharmacy receive your prescription refill?"}
+]

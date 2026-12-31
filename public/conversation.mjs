@@ -197,21 +197,20 @@ export function mountConversation(nav, main) {
     if (!root.hidden) write(row('you', 'final'), 'final', detail.text)
   })
 
-  function clear() {
+  // The next conversation may be with someone else, so ask for agreement again.
+  function clear(message) {
+    segmenter.reset()
+    closeMicrophone()
+    wanted = agreed = false
     turns.clear()
     list.replaceChildren()
     empty()
-    // Forget a turn that is still being spoken too.
-    segmenter.reset()
+    show('off', message)
   }
   function close() {
-    segmenter.reset()
-    closeMicrophone()
-    wanted = false
     clear()
     root.hidden = true
     open.setAttribute('aria-expanded', 'false')
-    show('off')
   }
   open.onclick = () => {
     if (!root.hidden) { close(); return }
@@ -228,7 +227,7 @@ export function mountConversation(nav, main) {
   }
   $('listen-agree').onclick = () => { agreed = true; start() }
   $('listen-decline').onclick = () => show('off')
-  $('conversation-clear').onclick = clear
+  $('conversation-clear').onclick = () => clear('Conversation cleared. The microphone is off.')
   $('conversation-close').onclick = () => { close(); open.focus() }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && session) stop('Listening stopped because you left this page.')

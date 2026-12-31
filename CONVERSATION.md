@@ -52,7 +52,7 @@ Fly's setup page for the Deepgram connector says: “WebSocket realtime speech a
 
 - The microphone policy is `microphone=()` unless the server has a Deepgram gateway. Then it is `microphone=(self)`.
 - Nothing is recorded before the visitor reads the notice and taps **They agreed. Start listening**. The server rejects audio without that consent header.
-- A red dot and **Stop listening** stay visible while the microphone is on. Closing the conversation, leaving the tab or losing the device stops the track.
+- A red dot and **Stop listening** stay visible while the microphone is on. Clearing or closing the conversation, leaving the tab or losing the device stops the track. After **Clear** or **Close** the notice appears again, because the next partner may be someone else.
 - Audio is held in memory for the length of one request. The server stores only the day, the seconds used and the number of requests.
 - Requests carry [`mip_opt_out=true`](https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program), which excludes them from Deepgram's model improvement program. Deepgram says such data is kept only as long as processing needs.
 - The conversation text lives in the open tab. It is never sent to OpenRouter. Writing help still sends only what the README lists, and only on request.
