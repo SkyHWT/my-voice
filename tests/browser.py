@@ -264,7 +264,7 @@ def test_signs(page):
         time.sleep(.28)  # Show a mid-gesture frame of the playing recording.
     page.image('watch')
     check(page.js("q('#options').children.length===3 && value()==='hello'"), 'Expected three candidates')
-    check(page.js("q('#sample-truth').textContent.includes('hello') && q('#quick button')?.textContent==='Hello! How are you?'"),
+    check(page.js("q('#sample-truth').textContent.includes('hello') && q('#quick button')?.textContent==='Hello! How are you?Suggested tone: Happy'"),
           'No recorded label or quick sentence')
     page.click('#quick button')
     check(page.js("value()==='Hello! How are you?' && !trace.length"), 'Quick sentence spoke or made a request')
@@ -654,16 +654,21 @@ def test_articles(page,size):
               'Text too small to read')
         page.image('page-'+path[1:])
 
-SCENES = [('hello','Hello! How are you?','happy'), ('hello',"Hello! I'm here for my appointment.",'gentle'), ('blue','Do you have this in blue?',None),
-          ('giraffe','Look at the giraffe!','playful'), ('quiet','Could you be a little quieter, please?','gentle'),
-          ('police','Please call the police.',None)]
+SCENES = [('hello','Hello! How are you?','happy','Hear it happy, playful and gentle'),
+          ('hello',"Hello! I'm here for my appointment.",'gentle','Hear it happy, gentle and sad'),
+          ('blue','Is the blue pill 10 mg, twice a day?','calm','Hear it calm, sad and angry'),
+          ('blue','Do you have this in blue?','happy','Hear it happy, playful and sad'),
+          ('giraffe','Look at the giraffe!','playful','Hear it happy, playful and gentle'),
+          ('quiet','Could you be a little quieter, please?','gentle','Hear it gentle, playful and angry'),
+          ('police','Please call the police.','calm','Hear it calm, sad and angry')]
+PHARMACY = 3
 
 def test_scenes(page):
-    # Every scene goes from the recording to a sentence, and nothing is spoken before Speak.
+    # Every scene goes from the recording to a sentence and its feelings, and nothing is spoken before Speak.
     page.click('#watch')
     check(page.js("[...document.querySelectorAll('#samples button')].map(b=>b.dataset.clip)")==[s[0] for s in SCENES],
           'Missing scene')
-    for n,(sign,line,tone) in enumerate(SCENES,1):
+    for n,(sign,line,tone,ways) in enumerate(SCENES,1):
         page.click(f'#samples button:nth-child({n})')
         page.wait(f"pressed('#options')?.dataset.label==='{sign}' && pressed('#samples')===q('#samples button:nth-child({n})')")
         check(page.js("document.querySelectorAll('#samples [aria-pressed=true]').length===1"),'More than one scene is selected')
@@ -673,25 +678,47 @@ def test_scenes(page):
         check(page.js('value()')==sign and page.js("q('#blocks').childElementCount===1"),
               'A new scene should replace the last one')
         check(page.js("q('#sample-truth').textContent.includes(pressed('#samples').dataset.clip)"),'No recorded label')
-        check(page.js("pressed('#tones').dataset.tone==='calm'"),'The last scene left its tone behind')
+        check(page.js("pressed('#tones').dataset.tone==='calm' && q('#feel').hidden"),'The last scene left its tone behind')
+        if n==PHARMACY:
+            # The sign stays a sign. The dose is typed next to it.
+            page.click('#quick button')
+            check(page.js('value()')=='blue pill, 10 mg, twice a day?' and page.js("q('#blocks').childElementCount===1"),
+                  'Typed details should join the sign')
+            page.image('scene-typed')
         page.click('#quick button')
         check(page.js('value()')==line,'Wrong sentence for this scene')
-        check(page.js("q('#hint').hidden")==(tone is None),'Unexpected tone suggestion')
-        if tone:
+        check(page.js("!q('#feel').hidden && q('#mood').textContent.endsWith('?') && q('#feel #compare').textContent")==ways,
+              'The three feelings are missing')
+        check(page.js("q('#hint').hidden")==(tone=='calm'),'Unexpected tone suggestion')
+        if tone!='calm':
             page.click('#hint')
             check(page.js("pressed('#tones').dataset.tone")==tone,'The suggested tone was not used')
     page.image('scene-sentence')
+    check(page.js('!trace.length'),'Trying the scenes sent data or played audio')
+    page.click('#compare')
+    page.wait("q('#output').textContent.includes('Same words every time')",30)
+    check(page.js("trace.filter(([kind])=>kind==='/api/speak').map(([,body])=>body.text+' '+body.tone)")==
+          ['Please call the police. '+tone for tone in ('calm','sad','angry')],'Wrong three feelings')
+    check(page.js("q('#output').textContent")=='Calm · Sad · Angry. Same words every time. Pick the one you mean, then Speak.',
+          'The comparison should end with a choice')
+    check(page.js("[q('#tones'),q('#speak')].every(e=>{const r=e.getBoundingClientRect();return innerWidth>820 || r.top>=0 && r.bottom<=innerHeight})"),
+          'The tones should be on screen after the comparison')
+    page.image('scene-feelings')
+    page.js('trace.length=0')
     # Your own words are never replaced by the next scene.
     page.type('#words',' Now.',append=True)
-    page.click('[data-clip=blue]')
+    check(page.js("q('#feel').hidden && q('#compare-slot #compare').textContent==='Hear it three ways'"),
+          'Changed words keep the scene\'s feelings')
+    page.click('#samples button:nth-child(4)')
     page.wait("pressed('#options')?.dataset.label==='blue'")
     check(page.js('value()')=='Please call the police. Now. blue','The next scene removed typed words')
     page.click('#clear')
-    # A picked alternative counts as a change too. So does a word the model did not find.
+    check(page.js("q('#poster #compare')!==null"),'The comparison should return to the first screen')
+    # A picked alternative counts as a change too.
     page.click('#watch')
     page.wait("pressed('#options')?.dataset.label==='hello'")
     page.click('#options button:nth-child(2)')
-    check(page.js("![...document.querySelectorAll('#quick button')].some(b=>b.textContent==='Hello! How are you?')"),
+    check(page.js("![...document.querySelectorAll('#quick button')].some(b=>b.textContent.includes('How are you'))"),
           'The sentence must follow the word, not the button')
     page.click('[data-clip=quiet]')
     page.wait("q('#blocks').childElementCount===2")

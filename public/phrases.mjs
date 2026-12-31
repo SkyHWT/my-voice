@@ -42,12 +42,22 @@ export const PHRASES = Object.freeze({
 // Recorded signs to try without a camera. The model reads the recording first.
 // `text` is offered only if the word it found is the one named here. The same
 // sign can open two scenes, because the place decides what you say next.
+// `ways` are three feelings for the same words, and `mood` asks which one fits.
+// `typed` is what a sign cannot carry safely, such as a dose.
 export const SCENES = Object.freeze([
-  {label:'hello',scene:'At a party',text:PHRASES.hello,tone:'happy'},
-  {label:'hello',scene:'At the clinic',text:"Hello! I'm here for my appointment.",tone:'gentle',talk:true},
-  {label:'blue',scene:'Shopping',text:'Do you have this in blue?'},
-  {label:'giraffe',scene:'At the zoo',text:'Look at the giraffe!',tone:'playful'},
-  {label:'quiet',scene:'Late at night',text:'Could you be a little quieter, please?',tone:'gentle'},
-  {label:'police',scene:'Getting help',text:PHRASES.police}
+  {label:'hello',scene:'Party',text:PHRASES.hello,tone:'happy',ways:['happy','playful','gentle'],
+    mood:'An old friend, or someone who had a hard week?'},
+  {label:'hello',scene:'Clinic',text:"Hello! I'm here for my appointment.",tone:'gentle',ways:['happy','gentle','sad'],
+    mood:'Cheerful, or tired and unwell?',talk:'clinic'},
+  {label:'blue',scene:'Pharmacy',typed:'pill, 10 mg, twice a day?',text:'Is the blue pill 10 mg, twice a day?',
+    tone:'calm',ways:['calm','sad','angry'],mood:'Just checking, or upset after asking twice?',talk:'pharmacy'},
+  {label:'blue',scene:'Shop',text:'Do you have this in blue?',tone:'happy',ways:['happy','playful','sad'],
+    mood:'Excited, or let down that they only have red?'},
+  {label:'giraffe',scene:'Zoo',text:'Look at the giraffe!',tone:'playful',ways:['happy','playful','gentle'],
+    mood:'Thrilled, or talking to a sleepy child?'},
+  {label:'quiet',scene:'Late night',text:'Could you be a little quieter, please?',tone:'gentle',ways:['gentle','playful','angry'],
+    mood:'Asking nicely, or for the third time?'},
+  {label:'police',scene:'Getting help',text:PHRASES.police,tone:'calm',ways:['calm','sad','angry'],
+    mood:'Holding steady, or badly shaken?'}
 ].map(Object.freeze))
 export const TONES = ['calm','happy','gentle','playful','sad','angry']

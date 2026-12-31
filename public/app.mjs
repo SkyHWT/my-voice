@@ -56,7 +56,7 @@ const reading = messageReading(player,{undo:$('undo-reading'), note:$('sound-not
 const recent = []
 const shelf = new Shelf()
 // Where the last signed sentence sits in the message, and the last line used.
-let said = null, taken = '', sampled = null, talk = null
+let said = null, taken = '', sampled = null, talk = null, feel = null
 let playback = 0, retry = false
 const canPlay = () => draft.text.trim() && draft.text.length <= LIMIT
 let stressText='', keyword=null, unstressed='', graphs=[], speakingTone=null
@@ -397,6 +397,7 @@ function options(){
   closeLines()
   showChecks()
   render()
+  showFeel()
 }
 // Numbers, each "not" and names of the last signed sentence. Tap to select one.
 function showChecks(){
@@ -427,6 +428,26 @@ function closeLines(){
   $('quick').replaceChildren()
   lineSpans().some(offerLines)
 }
+// Three feelings for the same words, whenever a sample's sentence is in the message.
+const threeWays = () => feel && draft.text===feel.text ? feel.ways : null
+function showFeel(){
+  const ways=threeWays(), button=$('compare'), place=$(ways ? 'feel-slot' : active ? 'compare-slot' : 'poster')
+  show('feel',Boolean(ways))
+  if(button.parentNode!==place)place.append(button)
+  $('mood').textContent=ways ? feel.mood ?? 'Which one do you mean?' : ''
+  button.lastChild.data=ways ? 'Hear it '+ways[0]+', '+ways[1]+' and '+ways[2] : 'Hear it three ways'
+}
+function offerTyping(scene){
+  const title=document.createElement('p')
+  title.className='fine'
+  title.textContent='You signed one word. Type what a mistake would change: a name, a dose, a number.'
+  $('quick').append(title)
+  action('Type “'+scene.typed+'”',()=>{
+    words.value=insertion(draft.text,draft.text.length,scene.typed,LIMIT).value
+    words.dispatchEvent(new Event('input'))
+  },$('quick')).className='quick'
+  return true
+}
 function offerLines(span){
   const quick=$('quick')
   const slice=({start,end})=>draft.text.slice(start,end), part=slice(span), {whole,typed,needs,search}=span
@@ -435,6 +456,11 @@ function offerLines(span){
   // A sign like "please" is too common to search for, so it has a fixed line.
   const usual=PHRASES[only] && shelf.find(PHRASES[only])
   const scene=active==='watch' && sampled?.label===only && {...sampled,...shelf.find(sampled.text)}
+  if(scene?.typed){
+    if(draft.text===scene.label)return offerTyping(scene)
+    // The sign and the typed details are one message, so the sentence replaces both.
+    if(draft.text===scene.label+' '+scene.typed)span={start:0,end:draft.text.length,needs:[],typed:''}
+  }
   const lines=[record,scene,usual,...shelf.offer(whole && span.wide ? slice(span.wide) : part,typed,needs,search)].filter((line,i,all)=>
     line && all.findIndex(other=>other && same(other.text,line.text))===i)
   for(const line of lines.slice(0,3)){
@@ -448,7 +474,8 @@ function offerLines(span){
     // Typed words that stay in the message are not lost.
     const replaced=slice(reach(span,line.text)), gone=spoken(replaced)
     const note=line===record ? '' : !whole && !draft.blocks.length ? leavesOut(line.text,part,part) :
-      whole || needs.length ? difference(line.text,replaced,spoken(typed).filter(word=>gone.includes(word)).join(' ')) : ''
+      whole || needs.length ? difference(line.text,replaced,spoken(typed).filter(word=>gone.includes(word)).join(' ')) :
+      line===scene ? 'Suggested tone: '+titleCase(line.tone) : ''
     if(note){
       const small=document.createElement('small')
       small.textContent=note
@@ -466,6 +493,7 @@ function offerLines(span){
   return Boolean(quick.childElementCount)
 }
 function takeLine(line,span){
+  if(line.ways)feel=line
   const range=reach(span,line.text)
   const change=insertion(draft.text,range.start,line.text,LIMIT,range)
   if(!change)return status('Make room in your message to add this line.')
@@ -477,6 +505,7 @@ function takeLine(line,span){
   taken=change.value
   options()
   noticeTone(line.tone)
+  if(threeWays())$('tone-line').scrollIntoView({block:'center'})
 }
 function retryAt(slot){
   redoSlot=slot
@@ -589,7 +618,7 @@ function pane(mode) {
   revision++
   stopCamera()
   active = mode
-  $(mode?'compare-slot':'poster').append($('compare'))
+  showFeel()
   show('frame-rate',false)
   show('poster',!mode)
   show('paths',!mode)
@@ -698,10 +727,11 @@ async function sample(scene) {
   pane('watch')
   redoSlot=null
   // The next scene replaces the last one's words. Anything you changed stays.
-  if(sampled && !low.length && [sampled.label,sampled.text].includes(draft.text))startOver()
+  if(sampled && !low.length && [sampled.label,sampled.text,sampled.label+' '+sampled.typed].includes(draft.text))startOver()
   sampled=scene
   const {label}=scene
   show('talk-sample',Boolean(talk && scene.talk))
+  $('talk-sample').lastChild.data='Keep going: talk with the '+(scene.talk==='pharmacy' ? 'pharmacist' : 'front desk')
   const id = revision
   for (const b of $('samples').children) pressed(b,b.textContent===scene.scene)
   tell('Loading the recorded motion…')
@@ -1150,12 +1180,12 @@ async function say(compare=false,device=false,preview=false) {
   if (busy || capture?.start!=null) return status('Finish the current sign first.')
   if (compare && !draft.text.trim()) { draft.edit(DEMO); render() }
   if (!canPlay()) return
-  const id=++playback, {text,tone}=draft, label=singleLabel()
+  const id=++playback, {text,tone}=draft, label=singleLabel(), ways=threeWays() ?? COMPARISON
   if(controller) finishSession()
   show('device',false)
   playControls(true)
   try {
-    const pending=player.play(text,compare ? COMPARISON : [tone],status,device,keyword,preview,displaySpeech)
+    const pending=player.play(text,compare ? ways : [tone],status,device,keyword,preview,displaySpeech)
     $('preview').disabled=true
     const ok=await pending
     if (!ok || id!==playback) return
@@ -1167,7 +1197,9 @@ async function say(compare=false,device=false,preview=false) {
       askOnce({label,text,tone})
     }
     if(!compare)dispatchEvent(new CustomEvent('my-voice-said',{detail:{text,tone}}))
-    status(missed || (compare ? 'Happy · Playful · Sad. Same words every time.' : 'Finished speaking.'))
+    status(missed || (compare ? ways.map(titleCase).join(' · ')+'. Same words every time.'+(threeWays() ? ' Pick the one you mean, then Speak.' : '') : 'Finished speaking.'))
+    // On a phone the curves were on screen. Go back to where a tone is chosen.
+    if(compare && threeWays() && innerWidth<821)$('tone-line').scrollIntoView({block:'start'})
   } catch (e) {
     if (id!==playback) return
     if(preview)resetGraphs()
@@ -1208,18 +1240,21 @@ invited.then(()=>fetch('/api/health')).then(r=>r.json()).then(data=>{
   if(data.listen===true) Promise.all([import('./conversation.mjs'),styles('/conversation.css')])
     .then(([m])=>{
       talk=m.mountConversation(document.querySelector('header nav'),document.querySelector('main'),line=>{
+        feel=line
         useText(line.text)
         noticeTone(line.tone)
         status('Check your words and tone, then press Speak.')
         document.querySelector('.paper').scrollIntoView({block:'start'})
       })
-      $('talk-sample').onclick=()=>{pane('');talk.sample()}
+      $('talk-sample').onclick=()=>{const {talk:id}=sampled;pane('');talk.sample(id)}
     }).catch(()=>{})
   player.expressive=!!data.voice
   // No button that can only fail. It comes with the writing connector.
   connector=data.connector===true
   if(!data.voice) status('Using the voice on this device.')
 }).catch(()=>{player.expressive=false}).finally(render)
+// The samples need the sign model. Fetch it once the page has settled.
+setTimeout(()=>preload({camera:false}),1500)
 
 function cancelRewrite() {
   rewriting?.abort()

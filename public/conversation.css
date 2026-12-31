@@ -28,7 +28,8 @@
 #listen-status{color:var(--muted)}
 #replies{margin:4px 0 14px}
 #replies .quick{min-height:48px}
-#conversation-sample{color:var(--rust)}
+#conversation-samples{align-items:center;margin:4px 0 10px}
+#conversation-samples small{color:var(--muted);font-size:15px}
 @media(max-width:700px){
   #conversation{padding:18px 16px 14px;border-radius:20px}
   #conversation-open span{display:none}

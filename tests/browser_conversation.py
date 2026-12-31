@@ -282,60 +282,74 @@ def clear(page, fake, size):
     new_partner(page)
 
 
-DESK = ['Hi there! Do you have an appointment today?',
+TALKS = {'clinic': (2, 'Front desk', 'qualified interpreter', ['Hi there! Do you have an appointment today?',
         "Great, you're all checked in. Is there anything you need for your visit?",
-        'Of course. The interpreter will be here in fifteen minutes. Is that okay?']
-REPLIES = ['Yes, at 3:30 with Dr. Lee.', "I'm deaf. Could I have an ASL interpreter, please?", 'Yes, thank you so much!']
+        'Of course. The interpreter will be here in fifteen minutes. Is that okay?'],
+        ['Yes, at 3:30 with Dr. Lee.', "I'm deaf. Could I have an ASL interpreter, please?", 'Yes, thank you so much!']),
+         'pharmacy': (3, 'Pharmacist', 'printed label', ['Hi! Are you picking up a prescription?',
+        'Here you go. It is one blue pill, twice a day, with food.',
+        'Of course. It is all on the label now. Is there anything else?'],
+        ["Yes, please. I'm deaf, so I'll type some of this.", 'Twice a day, not once? Please write it down for me.',
+         "No, that's clear now. Thank you so much!"])}
 
 
-def clinic(page, fake, size):
+def clinic(page, fake, size, talk='clinic'):
+    scene, who, over, desk, replies = TALKS[talk]
     # The sample needs no microphone and says nothing until Speak.
     page.open(*size)
     page.wait("q('#conversation-open')")
     page.click('#watch')
     page.wait("pressed('#options')?.dataset.label==='hello'")
     check(page.js("q('#talk-sample').hidden"), 'The front desk belongs to the clinic scene')
-    page.click('#samples button:nth-child(2)')
-    page.wait("pressed('#options')?.dataset.label==='hello' && !q('#talk-sample').hidden")
-    page.image('conversation-clinic-scene')
-    fake.text = DESK[0]
+    page.click(f'#samples button:nth-child({scene})')
+    page.wait("pressed('#options') && !q('#talk-sample').hidden")
+    check(page.js("q('#talk-sample').textContent").endswith(who.lower()), 'The wrong person is offered')
+    page.image(f'conversation-{talk}-scene')
+    fake.text = desk[0]
     page.click('#talk-sample')
-    for step, (line, reply) in enumerate(zip(DESK, REPLIES)):
+    for step, (line, reply) in enumerate(zip(desk, replies)):
         page.wait(f"partners().length==={step + 1} && partners()[{step}].dataset.state!=='hearing' && !q('#replies').hidden", 20)
         check(page.js(f"partners()[{step}].querySelector('p').textContent") == line, 'Wrong caption for the front desk')
-        check(page.js(f"partners()[{step}].innerText.includes('Front desk') && state()==='sample'"), 'The desk needs its own name')
+        check(page.js(f"partners()[{step}].innerText.includes('{who}') && state()==='sample'"), 'The sample partner needs a name')
         check(page.js("q('#replies').querySelectorAll('button').length===2"), 'Expected two replies')
-        page.image(f'conversation-clinic-{step}')
+        page.image(f'conversation-{talk}-{step}')
         page.click('#replies button')
         check(page.js('value()') == reply, 'The reply did not reach the editor')
+        check(page.js("!q('#feel').hidden && q('#feel #compare').textContent.startsWith('Hear it ')"), 'The reply has no feelings to choose from')
         check(page.js("!trace.some(([kind])=>kind==='/api/speak') && q('#turns').children.length===" + str(2 * step + 1)),
               'A reply was spoken without Speak')
         if not page.js("q('#hint').hidden"):
             page.click('#hint')
-        page.image(f'conversation-clinic-{step}-reply')
+        page.image(f'conversation-{talk}-{step}-reply')
         if step == 1:
             fake.status = 503  # The script stands in when captions fail.
         elif step == 0:
-            fake.text = DESK[1]
+            fake.text = desk[1]
         page.js('trace.length=0')
         page.click('#speak')
         page.wait(f"q('#turns').querySelectorAll('li[data-who=you]').length==={step + 1}")
         page.js("trace=trace.filter(([kind])=>kind!=='/api/speak'); void 0")
-    page.wait("state()==='off' && q('#listen-status').textContent.includes('qualified interpreter')")
+    page.wait("state()==='off' && q('#listen-status').textContent.includes('" + over + "')")
     check(page.js("partners().map(p=>p.dataset.state).join()") == 'final,final,script', 'A script must not pass for a caption')
     check(page.js('!micCalls') and len(fake.calls) == 3, 'The sample used the microphone or sent extra audio')
-    page.image('conversation-clinic-end')
+    page.image(f'conversation-{talk}-end')
+    if talk != 'clinic':
+        return
     # Clear, real listening and Close each end a sample while the desk is still talking.
     fake.status = 200
     for button, ended in [('#conversation-clear', "state()==='off'"), ('#listen', "state()==='asking'"),
                           ('#conversation-close', "q('#conversation').hidden")]:
-        page.js("q('#listen-agreement').hidden || q('#listen-decline').click(); q('#conversation-sample').click()")
+        page.js("q('#listen-agreement').hidden || q('#listen-decline').click(); q('#conversation-samples [data-talk=pharmacy]').click()")
         page.wait("state()==='sample' && partners().at(-1)?.dataset.state==='hearing'")
         time.sleep(.3)
         page.js(f"q('{button}').click()")
         page.wait(ended)
     time.sleep(4)  # Longer than the desk's first line.
     check(page.js("q('#replies').hidden && !q('#turns li') && !micCalls"), 'A sample went on after it was ended')
+
+
+def pharmacy(page, fake, size):
+    clinic(page, fake, size, 'pharmacy')
 
 
 def main():
@@ -364,7 +378,7 @@ def main():
                     continue
                 disabled(page, app, size)
                 print(size, 'disabled passed', flush=True)
-                for test in (consent, captions, playback, signing, clear, clinic):
+                for test in (consent, captions, playback, signing, clear, clinic, pharmacy):
                     fake.calls, fake.status, fake.text = [], 200, 'Hello.'
                     try:
                         test(page, fake, size)

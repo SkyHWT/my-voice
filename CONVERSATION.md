@@ -15,11 +15,11 @@ Captions are **turn-based**. A caption is final shortly after the partner pauses
 
 ## Try it without a partner
 
-Tap **Conversation**, then **Try a sample: clinic front desk**. Or choose **Try a sample → At the clinic → Keep going**. A made-up front desk asks three short questions. Tap a reply, check the tone and press **Speak**, or sign or type your own. The next question comes after you speak.
+Tap **Conversation** and pick **Clinic front desk** or **Pharmacy**. Or choose **Try a sample → Clinic** or **Pharmacy → Keep going**. A made-up front desk or pharmacist says three short lines. Tap a reply, hear it in three feelings, choose one and press **Speak**, or sign or type your own. The next line comes after you speak.
 
-The desk's voice was made with this app's own speech engine and is stored in the app. The microphone stays off. Each line goes through the same caption service as a real partner's. The live service heard each of the three lines four times and got every word right. If a caption does not arrive, the page shows the script and labels it as the script.
+The voices were made with this app's own speech engine and are stored in the app. The microphone stays off. Each line goes through the same caption service as a real partner's. The live service heard each of the six lines four times and got every word right. If a caption does not arrive, the page shows the script and labels it as the script.
 
-The sample stops at the front desk, where you ask for an ASL interpreter. My Voice is not for medical interpretation.
+The clinic sample stops at the front desk, where you ask for an ASL interpreter. At the pharmacy you ask to have the dose written down, and the page tells you to go by the printed label, not by a caption. The pill and its dose are made up. My Voice is not for medical interpretation.
 
 ## How it works
 

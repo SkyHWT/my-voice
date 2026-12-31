@@ -86,11 +86,11 @@ test('a piece is a complete WAV file', () => {
   assert.deepEqual([0, 1, 2, 3].map(i => view.getInt16(44 + i * 2, true)), [0, 32767, -32767, 32767])
 })
 
-test('the front desk sample has sound the captions accept, and a reply for every line', async () => {
-  const {CLINIC, samples} = await import('../public/clinic.mjs'), {TONES} = await import('../public/phrases.mjs')
+test('every sample conversation has sound the captions accept, and a reply for every line', async () => {
+  const {TALKS, samples} = await import('../public/talks.mjs'), {TONES} = await import('../public/phrases.mjs')
   const {readFile} = await import('node:fs/promises')
-  assert.equal(CLINIC.length, 3)
-  for (const {audio, text, replies} of CLINIC) {
+  assert.deepEqual(Object.values(TALKS).map(talk => talk.lines.length), [3, 3])
+  for (const {audio, text, replies} of Object.values(TALKS).flatMap(talk => talk.lines)) {
     const file = await readFile(new URL('../public' + audio, import.meta.url))
     const sound = samples(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength))
     assert.ok(sound.length > 2 * RATE && sound.length < 7 * RATE)
@@ -99,7 +99,10 @@ test('the front desk sample has sound the captions accept, and a reply for every
     const sent = Buffer.from(wav(sound)).subarray(44)
     assert.equal(sent.length, file.length)
     for (let i = 0; i < file.length; i += 2) assert.ok(Math.abs(sent.readInt16LE(i) - file.readInt16LE(i)) <= 1)
-    assert.ok(text.endsWith('?') && replies.length === 2)
-    for (const reply of replies) assert.ok(TONES.includes(reply.tone) && reply.text.length <= 240)
+    assert.ok(/[.?]$/.test(text) && replies.length === 2)
+    for (const {text, tone, ways} of replies) {
+      assert.ok(text.length <= 240 && ways[0] === tone && new Set(ways).size === 3)
+      assert.ok(ways.every(way => TONES.includes(way)))
+    }
   }
 })

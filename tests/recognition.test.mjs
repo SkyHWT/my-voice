@@ -187,13 +187,15 @@ test('real WASM session reads six landmark samples using the full vocabulary', a
 
 test('every sample scene is read with confidence, even with fewer frames or a cut end', async () => {
   const clips = await getClips()
-  assert.equal(SCENES.length, 6)
-  assert.equal(new Set(SCENES.map(s => s.scene)).size, 6)
-  assert.equal(new Set(SCENES.map(s => s.text)).size, 6)
-  for (const { label, scene, text, tone } of SCENES) {
+  assert.equal(SCENES.length, 7)
+  assert.equal(new Set(SCENES.map(s => s.scene)).size, 7)
+  assert.equal(new Set(SCENES.map(s => s.text)).size, 7)
+  for (const { label, scene, text, tone, ways, mood } of SCENES) {
     // The button must not give away the word before the model reads it.
     assert.ok(!scene.toLowerCase().includes(label), scene)
-    assert.ok(tone === undefined || TONES.includes(tone))
+    // The suggested tone is one of three different feelings.
+    assert.ok(ways.length === 3 && new Set(ways).size === 3 && ways.includes(tone) && ways.every(way => TONES.includes(way)))
+    assert.ok(mood.endsWith('?'))
     assert.ok(text.length <= 240)
     const { frames, fps } = clips.find(c => c.label === label), points = frames.map(f => f.points)
     for (const [data, rate] of [[points, fps], [points.filter((_, i) => i % 2 === 0), fps / 2],
