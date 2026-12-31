@@ -58,11 +58,25 @@ Agree who will submit. **One entry only. You cannot edit it after submission.**
 | 8 | Check signing and tone | Either | No date set | Deaf or fluent signers try the app and listeners describe how natural the tones sound. |
 | 9 | Check Deepgram pricing | Either | No date set | The current rate is confirmed. The report assumes $0.0077 per minute. |
 | 10 | Get a second independent code review | Either | No date set | A second reviewer has checked the code and shared findings. |
-| 11 | Fix the **Read faster** check (see below) | Partner | No date set | A faster tracker that finds no hands is refused, and all tests still pass. |
+| 11 | Fix the three known problems below | Partner | Before the Fly entry if there is time | Each has a new test, and all tests still pass. |
 | 12 | Enable OpenRouter | Owner only | Optional | Suggestions work through the connector. They stay off without it. |
 | 13 | Request permission for public whole-sentence signing | Owner only | Before opening it to everyone | The owner sends the letter and Sign-Speak gives written approval. |
 
-**Known problem: Read faster.** Before switching to the graphics chip, the app compares both trackers for a few pictures (`compareTrackers` in `public/graphics.mjs`). It can pass even when the faster tracker finds no hands in any of them. We reproduced this with injected faults, not on a real device. One idea that worked in simulation: if neither tracker has seen a hand yet, ask the signer to raise their usual hand, then compare again before switching.
+### Three known problems to fix
+
+All three were found with simulated or synthetic input, not in real use.
+
+1. **Captions get some names wrong.** In one synthetic recording, *Nguyen* became “Winn”. Deepgram's `keyterm` parameter fixed that recording, and it works through the Fly connector. We tried six recordings, and only this one was wrong to begin with.
+   - Let the user type a few names before a conversation. Send them with each turn to `/api/listen`, check their number and length in `listen.py`, and add one `keyterm` per name to the Deepgram request.
+   - Say in the consent text of `public/conversation.mjs` that the names go to Deepgram too. Do not store or log them.
+   - Done when a server test shows the names reach the request, bad input is refused, and captions without names work as before.
+2. **A minus sign can be lost.** “It is - 3 degrees”, with a space after the dash, is read as plain three. “-3” is read correctly. See `normalize` in `voice_assets/engine.py`.
+   - The dash may also mean a pause, so ask “minus or pause?” before speaking such a line. Never add “minus” silently.
+   - For minus, replace the dash with `−` in the spoken copy only. The visible text and the stressed word must stay the same.
+   - Done when both answers are read correctly, “-3” still works and nothing is spoken before the user answers.
+3. **Read faster may accept a tracker that sees no hands.** Before switching to the graphics chip, `compareTrackers` in `public/graphics.mjs` compares both trackers for a few pictures. It ignores hands that only one of them sees.
+   - One idea that worked in simulation: if neither tracker has seen a hand yet, ask the signer to raise their usual hand, then compare again before switching.
+   - Done when a faster tracker that finds no hands is refused, a healthy one is still accepted and the camera always stays usable.
 
 ## How to test
 
