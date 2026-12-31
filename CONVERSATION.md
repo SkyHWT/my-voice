@@ -81,4 +81,47 @@ Without the option, the button, scripts and route do not exist.
 
 ## Test report
 
-<!-- report -->
+Status on December 31, 2026. **The connection to the real Deepgram service has not been tested yet.** Everything below ran against a pretend Deepgram server that exists only in the test files. It shows that the app behaves correctly. It says nothing about caption accuracy or speed.
+
+### Measured with real Deepgram
+
+| Measure | Result |
+|---|---|
+| Real call through the Fly connector | Not done yet. The connector still needs a key |
+| Word error rate, 30 sentences, clean and with noise | Not measured yet |
+| Median and P95 caption latency | Not measured yet |
+| Time to first partial | Does not apply. This is not streaming |
+| Audio sent and cost | None |
+
+### Requested tests
+
+| # | Test | Result | How it was tested |
+|---|---|---|---|
+| 1 | Standard English conversation | Flow passed, accuracy not measured | Chrome, recorded test voice, pretend captions |
+| 2 | Background noise | Steady noise sends nothing. Accuracy not measured | Automated test of turn detection |
+| 3 | Names, numbers, negation, special vocabulary | Not measured. 30 sentences are ready in `eval/` | Needs real Deepgram |
+| 4 | Microphone denied | Passed | Chrome |
+| 5 | Connector failure | Passed: 401, 402, 403, 429, 500, broken replies, timeout | Server test and Chrome |
+| 6 | Network loss and recovery | Passed. The same recording is sent by **Try again** | Chrome |
+| 7 | Switching between signing and listening | Passed | Chrome, recorded signer |
+| 8 | No captions of our own voice | Passed. Sound recorded during playback was never sent | Chrome, marker tones |
+| 9 | Phone and desktop layout | Passed at 390 × 844 and 1440 × 900 | Chrome. No real phone yet |
+| 10 | Signs and emotional speech still work | Passed | All earlier test groups, rerun on this branch |
+
+Totals: 169 page tests, 106 server tests and all browser groups passed. The new part has 8 page tests, 9 server tests and 6 browser scenarios at two sizes. An independent test pass found one bug: **Clear** left the microphone on. It is fixed and covered.
+
+To measure accuracy once a connector is set, run this on a Mac. It makes the audio with three system voices, so the result describes synthetic speech, not real people.
+
+```sh
+python3 -B eval/captions.py --url http://127.0.0.1:8080/api/listen --out ../captions-results.json
+```
+
+### Known limits
+
+- A caption arrives after a pause of 0.7 seconds plus processing time. Long turns show a draft about every three seconds.
+- English only. One partner at a time: captions do not say who is speaking.
+- Two people talking without a pause are cut at 12 seconds, possibly inside a word.
+- Very quiet speech in a loud room may not start a turn.
+- Echo cancellation depends on the browser and device. Listening is paused during playback for that reason.
+- Phone browsers, real rooms and real conversations have not been tested.
+- Do not rely on captions in emergencies or for medical, legal or police matters.
