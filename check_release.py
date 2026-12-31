@@ -19,7 +19,7 @@ tests/browser_strength.py tests/browser_preferences.py tests/test_preferences.py
 tests/resting.test.mjs tests/smile-strength.test.mjs tests/gesture-stress.mjs tests/gesture-stress.test.mjs
 listen.py public/conversation.mjs public/conversation.css public/listening.mjs public/listen-worklet.js
 tests/test_listen.py tests/listening.test.mjs tests/browser_conversation.py
-eval/captions.py eval/captions.json CONVERSATION.md
+eval/captions.py eval/captions.json CONVERSATION.md HANDOFF.md
 iris.py iris_live.py public/iris.mjs public/iris-live.mjs public/iris.css SPRITE.md
 tests/virtual-camera.mjs tests/iris.test.mjs tests/test_iris.py tests/fake_iris.py tests/test_live.py tests/live_deadlines.py tests/browser_live.py tests/browser_upload.py tests/peer.mjs tests/face_width.py
 public/credits.md README.md agent.py check_release.py memory.py requirements.txt suggest.py voice.py

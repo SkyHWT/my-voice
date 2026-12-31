@@ -81,7 +81,7 @@ Without the option, the button, scripts and route do not exist.
 
 ## Test report
 
-Status on December 31, 2026. The real path works: page → our server on a Fly.io Sprite → official Deepgram connector → Nova-3 → caption. The deployment is private.
+Status on December 31, 2026. The real path works: page → our server on a Fly.io Sprite → official Deepgram connector → Nova-3 → caption. The hosted app is open to everyone since that day, with a daily audio limit.
 
 ### Proof of the real connector
 
@@ -109,9 +109,9 @@ The connector grants access to one Sprite. Its key is not in the code, the Sprit
 
 - Both errors came with a reported confidence of 1.0: “a receipt” became “the receipt”, and “waiting in line” became “waging in line”. The score cannot be used to spot mistakes.
 - In a separate run of the whole page, the spoken name *Nguyen* became “Winn”. The five names in the test set were easier. Always check names.
-- Times are measured on the Sprite. A visitor also waits for the 0.7-second pause that ends a turn and for their own connection. In our page run a caption request took 1.7–2.1 seconds, but an empty request through the same private test tunnel already took about 1.1 seconds. We have no figure yet for an ordinary visitor.
+- Times in the table are measured on the Sprite. A visitor also waits for the 0.7-second pause that ends a turn and for their own connection. On the public address, from Asia to a server on the US East Coast, 10 caption requests took 0.5–1.6 seconds, median 1.0. That is two page runs, at phone and desktop size.
 - Time to first partial does not apply. This is not streaming.
-- Usage in these tests: 68 requests and about 166 seconds of audio, plus the 18-second sample Fly sends when a key is saved. At an assumed $0.0077 a minute that is about $0.02, far below Deepgram's free sign-up credit. Check the current price before a public launch.
+- Usage in these tests: 80 requests and about 217 seconds of audio, plus the 18-second sample Fly sends when a key is saved. At an assumed $0.0077 a minute that is about $0.03, far below Deepgram's free sign-up credit. Check the current price before a public launch.
 
 ### Requested tests
 

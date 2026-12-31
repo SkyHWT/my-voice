@@ -2,6 +2,8 @@
 
 My Voice helps you speak an English message in the tone you choose. Start with a sign, mix in a typed sentence and keep signing. You can teach a new gesture or use the keyboard alone. The microphone stays off unless you start a conversation.
 
+**Taking over? Start with the [handoff](HANDOFF.md).**
+
 **New: [Conversation Mode](CONVERSATION.md).** The hearing partner speaks, and Deepgram Nova-3 turns each spoken turn into a large caption through the Fly.io Sprites connector. You answer by signing or typing and choose the tone of your voice. It appears only when the server has that connector.
 
 **250 ASL signs · teach your own · or type**
