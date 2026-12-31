@@ -9,13 +9,13 @@ In Conversation Mode, you can read the other person's spoken English as captions
 The app has been public since Dec 31, 13:33 Tokyo. Fly has a $4 monthly limit.
 Only the owner has the Fly account and can deploy. Send changes by pull request.
 
-Use `feature/deepgram-conversation`, the newest branch. `main` and the tag `before-conversation` point to the version before captions.
+Use `main`, the newest version. The tag `before-conversation` is the version before captions.
 
 Use Git and Python 3.11–3.14 on Mac or Linux. Check `python3 --version` and use `python3.14` in place of `python3` if needed.
 Replace `REPO_URL` with the HTTPS URL under **Code** on GitHub.
 
 ```sh
-git clone --branch feature/deepgram-conversation REPO_URL my-voice
+git clone REPO_URL my-voice
 cd my-voice
 python3 -m venv ../my-voice-env
 . ../my-voice-env/bin/activate
@@ -51,17 +51,16 @@ Agree who will submit. **One entry only. You cannot edit it after submission.**
 | 1 | Record a new demo | Partner | Before Jan 1, 11:00 | The video shows Conversation Mode and lasts at most 3 minutes. |
 | 2 | Submit the Sign-Speak form | Either | Aim for Jan 1, 11:00 | The form is submitted once with a working app link and the new video. |
 | 3 | Add a card to Fly | Owner only | By Jan 1 | The account has a payment card. Free credit ends Jan 2. |
-| 4 | Merge captions into `main` | Either | After owner approval, before the repo goes public | The owner has said yes and `main` includes Conversation Mode. Visitors see `main` first. |
-| 5 | Choose a licence and make the repo public | Owner only | By Jan 2, before the Fly entry | The owner approves both steps. The repo includes the licence and opens on GitHub while signed out. |
-| 6 | Publish a social post | Partner | Before the Fly entry | The post is public and tags @flydotio. |
-| 7 | Submit the Fly form | Either | Aim for Jan 2, 12:00 | The submitted form includes the public repo, demo link, social post and names of the connectors used. |
-| 8 | Test Conversation Mode | Either | No date set | People test real voices and loudspeaker echo on a real phone. Repeat in Safari, last checked before captions. |
-| 9 | Check signing and tone | Either | No date set | Deaf or fluent signers try the app and listeners describe how natural the tones sound. |
-| 10 | Check Deepgram pricing | Either | No date set | The current rate is confirmed. The report assumes $0.0077 per minute. |
-| 11 | Get a second independent code review | Either | No date set | A second reviewer has checked the code and shared findings. |
-| 12 | Fix the **Read faster** check (see below) | Partner | No date set | A faster tracker that finds no hands is refused, and all tests still pass. |
-| 13 | Enable OpenRouter | Owner only | Optional | Suggestions work through the connector. They stay off without it. |
-| 14 | Request permission for public whole-sentence signing | Owner only | Before opening it to everyone | The owner sends the letter and Sign-Speak gives written approval. |
+| 4 | Choose a licence and make the repo public | Owner only | By Jan 2, before the Fly entry | The owner approves both steps. The repo includes the licence and opens on GitHub while signed out. |
+| 5 | Publish a social post | Partner | Before the Fly entry | The post is public and tags @flydotio. |
+| 6 | Submit the Fly form | Either | Aim for Jan 2, 12:00 | The submitted form includes the public repo, demo link, social post and names of the connectors used. |
+| 7 | Test Conversation Mode | Either | No date set | People test real voices and loudspeaker echo on a real phone. Repeat in Safari, last checked before captions. |
+| 8 | Check signing and tone | Either | No date set | Deaf or fluent signers try the app and listeners describe how natural the tones sound. |
+| 9 | Check Deepgram pricing | Either | No date set | The current rate is confirmed. The report assumes $0.0077 per minute. |
+| 10 | Get a second independent code review | Either | No date set | A second reviewer has checked the code and shared findings. |
+| 11 | Fix the **Read faster** check (see below) | Partner | No date set | A faster tracker that finds no hands is refused, and all tests still pass. |
+| 12 | Enable OpenRouter | Owner only | Optional | Suggestions work through the connector. They stay off without it. |
+| 13 | Request permission for public whole-sentence signing | Owner only | Before opening it to everyone | The owner sends the letter and Sign-Speak gives written approval. |
 
 **Known problem: Read faster.** Before switching to the graphics chip, the app compares both trackers for a few pictures (`compareTrackers` in `public/graphics.mjs`). It can pass even when the faster tracker finds no hands in any of them. We reproduced this with injected faults, not on a real device. One idea that worked in simulation: if neither tracker has seen a hand yet, ask the signer to raise their usual hand, then compare again before switching.
 
@@ -105,7 +104,7 @@ Start from a clean checkout. Choose a new branch name for each change.
 
 ```sh
 git fetch origin
-git switch --no-track -c fix/my-change origin/feature/deepgram-conversation
+git switch --no-track -c fix/my-change origin/main
 ```
 
 Run the local and browser tests above. Commit only the files you meant to change on your branch.
@@ -117,7 +116,7 @@ git archive HEAD | tar -xf - -C "$out" &&
 python -B "$out/check_release.py"
 ```
 
-Fix any failures and check a fresh export. Publish your branch and open a pull request into `feature/deepgram-conversation` with the test results.
+Fix any failures and check a fresh export. Publish your branch and open a pull request into `main` with the test results.
 
 ## Rules that must not be broken
 

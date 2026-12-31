@@ -76,7 +76,7 @@ Without the option, the button, scripts and route do not exist.
 ## Roll back
 
 - **Fastest:** restart the service without `--deepgram-gateway`. The app returns to its earlier behavior, including the blocked microphone.
-- **Code:** the version before this feature is the tag `before-conversation`, which is also the `main` branch.
+- **Code:** the version before this feature is the tag `before-conversation`.
 - **Access:** remove the Sprite from the connector in the Fly dashboard.
 
 ## Test report
