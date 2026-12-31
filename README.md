@@ -1,11 +1,5 @@
 # My Voice
 
-### GoPro Webcam on Windows
-
-Use Python 3.11+ and Chrome. Connect the GoPro over USB, keep GoPro Webcam running and close Show Preview. Run Start-GoPro.cmd (localhost port 8765). Choose Copy a sign → Open camera and grant permission. Auto prefers a single visible GoPro Webcam. If the driver shows a logo without a live picture, choose the built-in camera manually under Camera source · GoPro. After reconnecting, press Open camera to rescan in Auto mode. If several devices match, select one manually. Click Open camera again and cover the GoPro lens briefly to verify the source. Switching stops capture. The choice lasts for this page only. If the driver still shows a placeholder, check USB and close competing camera apps. This integration uses a browser video input, with no direct Wi-Fi or RTMP receiver.
-
-The local launcher starts the base app without hosted connectors. For the original managed conversation setup see CONVERSATION.md.
-
 My Voice helps you speak an English message in the tone you choose. Start with a sign, mix in a typed sentence and keep signing. You can teach a new gesture or use the keyboard alone. The microphone stays off unless you start a conversation.
 
 **Taking over? Start with the [handoff](HANDOFF.md).**
@@ -101,6 +95,23 @@ python3 -m venv ../my-voice-env
 ../my-voice-env/bin/python -m pip install -r requirements.txt
 ../my-voice-env/bin/python -B agent.py --port 8080
 ```
+
+### Use a GoPro as the camera (Windows)
+
+You can use a GoPro over USB instead of a built-in webcam. It needs the GoPro Webcam utility.
+
+1. Connect the GoPro over USB, keep GoPro Webcam running and close **Show Preview**.
+2. Open the hosted app in Chrome or Edge. To run it on your own computer, install Python 3.11+ and start `Start-GoPro.cmd` (localhost port 8765). That version has no hosted connectors.
+3. Choose **Copy a sign → Open camera** and allow the camera. Auto uses the GoPro if exactly one is listed.
+4. Cover the lens for a moment to check that you see the GoPro picture.
+
+Open **Camera source · GoPro** to pick a camera yourself. The choice lasts until you leave the page, and switching closes the camera.
+
+- **Several GoPros, or the wrong camera:** pick one from the list.
+- **A logo instead of a picture:** check the USB cable and close other camera apps, or pick the built-in camera. The utility can stay in the list after you unplug the GoPro.
+- **After unplugging:** press **Open camera** again. In Auto, My Voice returns to your usual camera once the GoPro has left the list. A camera you picked yourself is never replaced.
+
+We tested live USB video with a HERO12 Black in Edge, choosing it by hand. Automatic selection and reconnecting were tested with simulated devices only. There is no Wi-Fi or RTMP support.
 
 ## Set up a new Sprite
 

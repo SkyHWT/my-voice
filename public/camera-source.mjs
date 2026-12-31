@@ -23,6 +23,14 @@ export function cameraChoices(devices){
 export function createCameraSource(onChange){
   let selected=null,opened=false,refresh,unbind
   let automatic=true
+  // In Auto, follow the one GoPro in the list. When it has gone, return to the
+  // browser's usual camera. A camera picked by hand is never replaced.
+  function settle(list){
+    if(!automatic || !list.length)return
+    const matches=list.filter(isGoPro)
+    if(matches.length===1)selected=matches[0]
+    else if(selected && !list.some(d=>d.id===selected.id))selected=null
+  }
   function request(format,signal){
     if(!navigator.mediaDevices.enumerateDevices || !automatic) return acquire(format)
     return preferGoPro(format,signal)
@@ -35,8 +43,7 @@ export function createCameraSource(onChange){
       let devices=[]
       try{devices=await navigator.mediaDevices.enumerateDevices()}catch{}
       check()
-      const matches=cameraChoices(devices).filter(isGoPro)
-      if(matches.length===1) selected=matches[0]
+      settle(cameraChoices(devices))
       return devices.some(d=>d.kind==='videoinput' && d.label)
     }
     const labels=await find()
@@ -116,10 +123,7 @@ export function createCameraSource(onChange){
       let list
       try{list=cameraChoices(await devices.enumerateDevices())}catch{}
       if(ticket!==revision||!select.isConnected)return
-      if(automatic && selected && list && !list.some(d=>d.id===selected.id)){
-        const matches=list.filter(isGoPro)
-        if(matches.length===1)selected=matches[0]
-      }
+      if(selected && list && !list.some(d=>d.id===selected.id))settle(list)
       paint(list||[],list?.length?'':'No other camera is visible. Check device permissions.')
       if(pickGoPro!==true||!list)return
       const matches=list.filter(isGoPro)

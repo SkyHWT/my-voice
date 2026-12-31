@@ -228,10 +228,10 @@ export function mountSentence(root, {mode, camera, insert, undo, lines, live=nul
           clearTimeout(take.pause)
           take.pause=null
         } else if(take.seen && !take.pause) take.pause=setTimeout(()=>done(take),1500)
-      },()=>fail(take),take.camera.signal,{sentence:true})
+      },error=>fail(take,error?.name==='CameraChanged' ? error.message : undefined),take.camera.signal,{sentence:true})
       if(current!==take)return
       display('ready',full)
-    } catch(error) {fail(take,error?.name==='GraphicsError' ? error.message : undefined)}
+    } catch(error) {fail(take,['GraphicsError','CameraChanged'].includes(error?.name) ? error.message : undefined)}
   }
 
   function start() {

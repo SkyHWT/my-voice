@@ -235,3 +235,69 @@ test('cancel during enumeration must not open a camera',async t=>{
   await assert.rejects(pending,{name:'AbortError'})
   assert.equal(e.media.requests.length,0)
 })
+
+test('Auto returns to the usual camera after a GoPro is unplugged',async t=>{
+  const format={facingMode:{ideal:'user'},width:{ideal:640}}
+  for(const seen of [true,false]){
+    const e=environment(t)
+    e.media.devices=[usb,gp]
+    await e.bind()
+    await e.source.request(format)
+    assert.equal(e.media.track.id,'hero')
+    await tick()
+    e.media.devices=[usb]
+    // The page may miss the event. Opening the camera checks again.
+    if(seen){
+      e.media.dispatchEvent(new Event('devicechange'))
+      await tick()
+      assert.equal(e.source.selected,false)
+      assert.equal(e.select.selectedIndex,0)
+      assert.equal(e.media.requests.length,1)
+    }
+    await e.source.request(format)
+    assert.deepEqual(e.media.requests[1].video,format)
+    await tick()
+    e.media.devices=[usb,gp]
+    await e.source.request(format)
+    assert.equal(e.media.track.id,'hero')
+  }
+})
+test('A GoPro picked by hand is not replaced after it is unplugged',async t=>{
+  const e=environment(t),quick={}
+  e.media.devices=[usb,gp]
+  e.source.bind(e.select,e.note,quick)
+  await tick()
+  await quick.onclick()
+  e.media.devices=[usb]
+  e.media.dispatchEvent(new Event('devicechange'))
+  await tick()
+  assert.match(e.select.options[e.select.selectedIndex].text,/unavailable/)
+  e.media.override=usb.deviceId
+  await assert.rejects(e.source.request(),{name:'OverconstrainedError'})
+  assert.equal(e.media.track.stopped,true)
+})
+test('An empty device list does not drop the chosen GoPro',async t=>{
+  const e=environment(t)
+  e.media.devices=[usb,gp]
+  await e.source.request()
+  e.media.devices=[]
+  await e.source.request()
+  assert.deepEqual(e.media.requests[1].video.deviceId,{exact:'hero'})
+})
+test('Changing the source while a camera opens is reported as a change, not a fault',async t=>{
+  const e=environment(t)
+  const {cameraSource}=await import('../public/camera-source.mjs')
+  const {openCamera}=await import('../public/camera.mjs')
+  const previous=globalThis.window
+  globalThis.window=new EventTarget()
+  t.after(()=>{globalThis.window=previous})
+  cameraSource.bind(e.select,e.note)
+  await tick()
+  await cameraSource.request()
+  await tick()
+  const pending=openCamera({},()=>{},()=>{},new AbortController().signal)
+  e.choose(1)
+  await assert.rejects(pending,{name:'CameraChanged'})
+  e.choose(0)
+  e.dialog.dispatchEvent(new Event('close'))
+})

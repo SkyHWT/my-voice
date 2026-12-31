@@ -109,7 +109,7 @@ export async function openCamera(video, onFrame, onError, signal, {sentence=fals
   let cancelOpening, trial = null
   const cancelled = new Promise((_, reject) => { cancelOpening = reject })
   let unwatch
-  const unsubscribe = onSourceChange(() => fail(new Error('Camera changed. Open camera again.')))
+  const unsubscribe = onSourceChange(() => fail(Object.assign(new Error('Camera source changed. Open the camera when you’re ready.'),{name:'CameraChanged'})))
   function stop() {
     if (stopped) return
     stopped = true

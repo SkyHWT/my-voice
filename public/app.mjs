@@ -1017,7 +1017,7 @@ function failCamera(error) {
   if(chip==='used')chip='no help'
   stopCamera()
   slots=[];busy=0
-  tell(error?.name==='GraphicsError' ? error.message : cameraSource.selected ? 'Check Camera source, close any webcam preview and open the camera again.' : 'Camera unavailable. Check camera permission or use a recording instead.')
+  tell(['GraphicsError','CameraChanged'].includes(error?.name) ? error.message : cameraSource.selected ? 'Check Camera source, close any webcam preview and open the camera again.' : 'Camera unavailable. Check camera permission or use a recording instead.')
 }
 function completeTake(data,id){
   if(id!==revision)return
@@ -1087,7 +1087,7 @@ async function beginTake() {
         completeTake(data,id)
         phase=''
       } else if(data===null)tell('Sign a little more slowly.')
-    },()=>{if(id===revision&&controller)failCamera()},signal,{graphics:chip==='used'})
+    },error=>{if(id===revision&&controller)failCamera(error)},signal,{graphics:chip==='used'})
     if(id!==revision||signal.aborted)return opened.stop()
     session=opened
     cameraLoaded=true
