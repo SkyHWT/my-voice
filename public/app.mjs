@@ -8,7 +8,7 @@ import {cameraSource} from './camera-source.mjs'
 import {openCamera} from './camera.mjs'
 import {preload} from './preload.mjs'
 import {guide,inventory} from './guide.mjs'
-import {PHRASES,lookup} from './phrases.mjs'
+import {PHRASES,SCENES,lookup} from './phrases.mjs'
 import {Shelf,KEY,MAX_LINES,checks,difference,leavesOut,reach,same,spans,swapped,words as spoken} from './lines.mjs'
 import {COMPARISON,DEMO,SOUND,Player,soundFrom,visible,label as titleCase} from './speech.mjs'
 import {messageReading,sentenceCamera} from './reading.mjs'
@@ -56,7 +56,7 @@ const reading = messageReading(player,{undo:$('undo-reading'), note:$('sound-not
 const recent = []
 const shelf = new Shelf()
 // Where the last signed sentence sits in the message, and the last line used.
-let said = null, taken = ''
+let said = null, taken = '', sampled = ''
 let playback = 0, retry = false
 const canPlay = () => draft.text.trim() && draft.text.length <= LIMIT
 let stressText='', keyword=null, unstressed='', graphs=[], speakingTone=null
@@ -434,15 +434,18 @@ function offerLines(span){
   const record=only && saved.find(v=>v.label===only && v.expires>Date.now()/1000)
   // A sign like "please" is too common to search for, so it has a fixed line.
   const usual=PHRASES[only] && shelf.find(PHRASES[only])
-  const lines=[record,usual,...shelf.offer(whole && span.wide ? slice(span.wide) : part,typed,needs,search)].filter((line,i,all)=>
+  const sample=active==='watch' && SCENES.find(({label})=>label===only)
+  const scene=sample && {...sample,...shelf.find(sample.text)}
+  const lines=[record,scene,usual,...shelf.offer(whole && span.wide ? slice(span.wide) : part,typed,needs,search)].filter((line,i,all)=>
     line && all.findIndex(other=>other && same(other.text,line.text))===i)
   for(const line of lines.slice(0,3)){
     if(same(line.text,part))continue
     const btn=action('',()=>takeLine(line,span),quick), text=document.createElement('span')
     text.textContent=line.text
     btn.append(text)
-    btn.className=line===record ? 'quick' : 'quick saved'
-    btn.title=line===record ? 'Remembered phrase' : 'One of your lines'
+    const own=line!==record && shelf.find(line.text)
+    btn.className=own ? 'quick saved' : 'quick'
+    btn.title=line===record ? 'Remembered phrase' : own ? 'One of your lines' : 'A sentence for this sample'
     // Typed words that stay in the message are not lost.
     const replaced=slice(reach(span,line.text)), gone=spoken(replaced)
     const note=line===record ? '' : !whole && !draft.blocks.length ? leavesOut(line.text,part,part) :
@@ -592,7 +595,8 @@ function pane(mode) {
   show('poster',!mode)
   show('paths',!mode)
   show('stage',mode)
-  show('samples',mode==='watch')
+  show('scenes',mode==='watch')
+  show('camera-options',mode!=='watch')
   show('drawing',mode==='watch')
   show('live',mode==='copy'||mode==='teach')
   show('practice',mode==='copy')
@@ -612,6 +616,9 @@ function pane(mode) {
 $('close').onclick = ()=>pane('')
 $('clear').onclick = ()=>{
   pane('')
+  startOver()
+}
+function startOver(){
   restoreReading()
   draft = new Draft()
   undo=said=null; low=[]; redoSlot=null; cue=null; originLabel=''; asked=''; taken=''
@@ -691,6 +698,10 @@ async function read(data,id) {
 async function sample(label) {
   pane('watch')
   redoSlot=null
+  // The next scene replaces the last one's words. Anything you changed stays.
+  const last=SCENES.find(({label})=>label===sampled)
+  if(last && low.length===0 && [last.label,last.text].includes(draft.text))startOver()
+  sampled=label
   const id = revision
   for (const b of $('samples').children) pressed(b,b.dataset.clip===label)
   tell('Loading the recorded motion…')
@@ -708,7 +719,7 @@ async function sample(label) {
   } catch { if (id===revision) tell('Could not read this sample. Try again or type instead.') }
 }
 $('watch').onclick = ()=>sample('hello')
-for (const b of $('samples').children) b.onclick = ()=>sample(b.dataset.clip)
+for (const {label,scene} of SCENES) action(scene,()=>sample(label),$('samples')).dataset.clip=label
 $('copy').onclick = ()=>pane('copy')
 $('teach').onclick = $('teach-it').onclick = ()=>pane('teach')
 $('reset-takes').onclick = ()=>pane('teach')

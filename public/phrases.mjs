@@ -39,4 +39,13 @@ export const PHRASES = Object.freeze({
   cute: "That's so cute!",
   who: "Who is that?"
 })
+// Recorded signs to try without a camera. The model reads the recording first.
+// `text` is offered only if the word it found is the one named here.
+export const SCENES = Object.freeze([
+  {label:'hello',scene:'Meeting someone',text:PHRASES.hello,tone:'happy'},
+  {label:'blue',scene:'Shopping',text:'Do you have this in blue?'},
+  {label:'giraffe',scene:'At the zoo',text:'Look at the giraffe!',tone:'playful'},
+  {label:'quiet',scene:'Late at night',text:'Could you be a little quieter, please?',tone:'gentle'},
+  {label:'police',scene:'Getting help',text:PHRASES.police}
+].map(Object.freeze))
 export const TONES = ['calm','happy','gentle','playful','sad','angry']

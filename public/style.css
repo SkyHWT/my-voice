@@ -164,6 +164,7 @@ textarea{height:61px;min-height:61px;font-size:19px}
 .fine,#sign-summary{color:var(--muted);font-size:14px;line-height:1.42}
 #scope{max-width:53ch;margin:14px 0 10px}
 #sample-truth{margin-top:8px}
+#scenes>p{margin-top:12px}
 #practice .link{display:inline;min-height:auto;padding:0;background:transparent;text-decoration:underline;color:var(--rust)}
 #missing{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 16px}
 #missing span{display:flex;align-items:center;background:white;border-radius:14px}

@@ -654,6 +654,51 @@ def test_articles(page,size):
               'Text too small to read')
         page.image('page-'+path[1:])
 
+SCENES = [('hello','Hello! How are you?','happy'), ('blue','Do you have this in blue?',None),
+          ('giraffe','Look at the giraffe!','playful'), ('quiet','Could you be a little quieter, please?','gentle'),
+          ('police','Please call the police.',None)]
+
+def test_scenes(page):
+    # Every scene goes from the recording to a sentence, and nothing is spoken before Speak.
+    page.click('#watch')
+    check(page.js("[...document.querySelectorAll('#samples button')].map(b=>b.dataset.clip)")==[s[0] for s in SCENES],
+          'Missing scene')
+    for sign,line,tone in SCENES:
+        page.click(f'[data-clip={sign}]')
+        page.wait(f"pressed('#options')?.dataset.label==='{sign}' && pressed('#samples').dataset.clip==='{sign}'")
+        if page.screens:
+            time.sleep(.45)
+        page.image('scene-'+sign)
+        check(page.js('value()')==sign and page.js("q('#blocks').childElementCount===1"),
+              'A new scene should replace the last one')
+        check(page.js("q('#sample-truth').textContent.includes(pressed('#samples').dataset.clip)"),'No recorded label')
+        check(page.js("pressed('#tones').dataset.tone==='calm'"),'The last scene left its tone behind')
+        page.click('#quick button')
+        check(page.js('value()')==line,'Wrong sentence for this scene')
+        check(page.js("q('#hint').hidden")==(tone is None),'Unexpected tone suggestion')
+        if tone:
+            page.click('#hint')
+            check(page.js("pressed('#tones').dataset.tone")==tone,'The suggested tone was not used')
+    page.image('scene-sentence')
+    # Your own words are never replaced by the next scene.
+    page.type('#words',' Now.',append=True)
+    page.click('[data-clip=blue]')
+    page.wait("pressed('#options')?.dataset.label==='blue'")
+    check(page.js('value()')=='Please call the police. Now. blue','The next scene removed typed words')
+    page.click('#clear')
+    # A picked alternative counts as a change too. So does a word the model did not find.
+    page.click('#watch')
+    page.wait("pressed('#options')?.dataset.label==='hello'")
+    page.click('#options button:nth-child(2)')
+    check(page.js("![...document.querySelectorAll('#quick button')].some(b=>b.textContent==='Hello! How are you?')"),
+          'The sentence must follow the word, not the button')
+    page.click('[data-clip=quiet]')
+    page.wait("q('#blocks').childElementCount===2")
+    page.click('#clear')
+    check(page.js("!trace.length && q('#scenes').hidden"),'Trying the scenes sent data or played audio')
+    page.layout()
+
+
 def test_corrections(page,size):
     # Deliberately relabel one recording to verify precedence and deletion only.
     page.call('Network.clearBrowserCookies')
@@ -696,6 +741,7 @@ def run(page):
         page.call('Network.clearBrowserCookies')
         page.open(*size)
         test_signs(page)
+        test_scenes(page)
         test_copy(page)
         test_teach(page)
         test_speech(page)

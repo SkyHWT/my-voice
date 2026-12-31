@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { assembleFrame, confidentMatch, decideBuiltin, getClips, makePrototype, recognize, signingFrames, withTaught } from '../public/recognition.mjs'
 import { LEFT_HAND_START as left, RIGHT_HAND_START as right, N_HAND } from '../public/asl/vendor/gesturesign/landmarks.js'
-import { PHRASES, SIGNS, lookup } from '../public/phrases.mjs'
+import { PHRASES, SCENES, SIGNS, TONES, lookup } from '../public/phrases.mjs'
 import { GUIDE, band, dictionary } from '../public/guide.mjs'
 import words from '../public/asl/words.json' with { type:'json' }
 
@@ -183,6 +183,24 @@ test('real WASM session reads six landmark samples using the full vocabulary', a
     t.diagnostic(name+' · full '+r.raw.score.toFixed(4))
   }
   t.diagnostic('quiet • full ' + quiet.raw.label + ' ' + quiet.raw.score.toFixed(4) + ' • merged '+quiet.choices[0].score.toFixed(4))
+})
+
+test('every sample scene is read with confidence, even with fewer frames or a cut end', async () => {
+  const clips = await getClips()
+  assert.equal(SCENES.length, 5)
+  assert.equal(new Set(SCENES.map(s => s.scene)).size, 5)
+  for (const { label, scene, text, tone } of SCENES) {
+    // The button must not give away the word before the model reads it.
+    assert.ok(!scene.toLowerCase().includes(label), scene)
+    assert.ok(tone === undefined || TONES.includes(tone))
+    assert.ok(text.length <= 240)
+    const { frames, fps } = clips.find(c => c.label === label), points = frames.map(f => f.points)
+    for (const [data, rate] of [[points, fps], [points.filter((_, i) => i % 2 === 0), fps / 2],
+      [points.slice(0, Math.round(points.length * .88)), fps]]) {
+      const result = await recognize(data, rate)
+      assert.deepEqual([result.choices[0].label, result.confident], [label, true])
+    }
+  }
 })
 
 test('three recordings contribute equally to a single normalized prototype', () => {
