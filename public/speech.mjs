@@ -25,12 +25,21 @@ const pause = ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const synth = ()=>globalThis.speechSynthesis
 // An iPhone's silent switch also mutes Web Audio, unless the page asks for a
 // playback session. Ask only once someone chooses to speak.
+let listening=false
+export const setListening = on=>{listening=on}
 function aloud() {
-  try { if(globalThis.navigator?.audioSession)navigator.audioSession.type='playback' }
+  // Playback alone would end a microphone that is open for a conversation.
+  try { if(globalThis.navigator?.audioSession)navigator.audioSession.type=listening?'play-and-record':'playback' }
   catch { /* Keep the browser's own choice. */ }
 }
 function deviceVoice() {
   return synth()?.getVoices().find(v=>v.localService && /^en[-_]/i.test(v.lang))
+}
+// Anything that listens must stop before we make a sound, and may go on afterward.
+let sounding=0
+function sound(change) {
+  sounding+=change
+  globalThis.dispatchEvent?.(new CustomEvent('my-voice-playback',{detail:sounding>0}))
 }
 export class Player {
   source = null
@@ -115,6 +124,7 @@ export class Player {
     const chinese=hasChinese(text)
     const device=chinese||local||!this.expressive||!Audio
     let deadline
+    if(!preview)sound(1)
     try{
       let clips=[]
       if(device&&preview)throw Error('no curve')
@@ -185,6 +195,7 @@ export class Player {
     }finally{
       clearTimeout(deadline)
       if(this.current===task)this.current=null
+      if(!preview)sound(-1)
     }
   }
 

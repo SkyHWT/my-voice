@@ -146,7 +146,7 @@ class AgentTests(unittest.TestCase):
 
     def test_second_visitor_gets_every_compressed_file_ready_made(self):
         files=[p for p in agent.STATIC.rglob('*') if p.is_file() and p.suffix in {'.mjs','.js','.css'} and
-               1024<p.stat().st_size<200_000 and not p.name.startswith('iris')]
+               1024<p.stat().st_size<200_000 and not p.name.startswith('iris') and p.name not in agent.LISTENING]
         def visit():
             before=agent.compressed_asset.cache_info().misses
             for p in files:

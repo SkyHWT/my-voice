@@ -1,6 +1,8 @@
 # My Voice
 
-My Voice helps you speak an English message in the tone you choose. Start with a sign, mix in a typed sentence and keep signing. You can teach a new gesture or use the keyboard alone. The microphone stays off.
+My Voice helps you speak an English message in the tone you choose. Start with a sign, mix in a typed sentence and keep signing. You can teach a new gesture or use the keyboard alone. The microphone stays off unless you start a conversation.
+
+**New: [Conversation Mode](CONVERSATION.md).** The hearing partner speaks, and Deepgram Nova-3 turns each spoken turn into a large caption through the Fly.io Sprites connector. You answer by signing or typing and choose the tone of your voice. It appears only when the server has that connector.
 
 **250 ASL signs · teach your own · or type**
 
@@ -58,6 +60,11 @@ flowchart TD
   B -->|Keep on this device| K
   K --> C
   I -->|Approved wording and tone| C
+  Q[Partner speaks · after consent] -->|One spoken turn at a time| R[Sprite · captions]
+  R -->|Managed connector if enabled| V[Deepgram Nova-3]
+  V --> R
+  R -->|Text only| W[Conversation · You and Partner]
+  H -->|Your spoken words| W
 ```
 
 - The browser uses ONNX Runtime Web with one WASM thread. It checks personal gestures and all 250 classes. A hand at rest on the desk, in the lap or folded at the waist does not count as signing, and the model reads the other one. A hand that is still in the picture or relative to the shoulders counts as at rest, so a phone may move. If the picture drifted or was tilted, the shoulders are leveled first. A recording of a second or more is read whole and in its middle, and each counts for half. Probabilities are summed for shh/quiet, wake/awake, nap/sleep and kitty/cat. A first choice below 0.29 stays out of the draft until selected. Scores of at least 0.5 with a lead of at least 0.2 count as confident. Intermediate results get a question mark. Three choices stay visible for the selected block. A known confusion partner or original alias may occupy an additional fourth slot.
@@ -137,6 +144,7 @@ Live framing uses 4:3 in landscape and 3:4 in portrait. Square video stays squar
 | One sign at a time, samples, choosing a tone, typing | No recordings, joint positions or face cues | Nothing |
 | Saved lines and settings | Matching stays local. A selected line can be sent for preview, speech, writing help or an explicit save. Volume stays local. | Only explicit saves below. Browser storage may be unavailable or cleared |
 | Whole sentence after consent | A silent MP4, or WebM if MP4 is unavailable, goes through the app server to Sign-Speak when you finish | Aggregate daily seconds only. No clip or transcript is saved by this endpoint |
+| Conversation if enabled, after consent | Each spoken turn, as audio, goes through the app server to Deepgram | Aggregate daily seconds and request count only. No audio or caption |
 | Real-time setup if enabled | Network address and connection details, followed by a moving test pattern. No camera images before Start signing | Aggregate daily seconds only |
 | Real-time signing if enabled | Silent camera video goes to Sign-Speak while signing. Final text returns to the browser | No video, SDP or transcript stored by the app |
 | See it first, refresh emphasis, speak or compare with Parlando | Text, tone, changed settings except volume and optional emphasis. Settings can refresh an open preview | Nothing |
@@ -152,6 +160,8 @@ The app uses a random HttpOnly visitor cookie and SQLite on the Sprite disk. Rel
 Choose **Keep on this device** before saving, or tap it in **My phrases** to move a server entry. Only text, tone and an optional 128-number pattern are kept under a visitor and sign key. **Delete** removes both copies. A confident match to a taught gesture replaces its old meaning. Local records have no app expiry. Access needs the same browser profile and visitor cookie, renewed for up to 400 days on use. Browser limits and clearing cookies or site data can end access sooner. Blocked or full storage leaves new local entries on this page only. Tabs use Web Locks where available and separate records per sign. Preview and speech still send the current message when requested. Writing help skips on-device entries.
 
 Server records expire 24 hours after their last explicit save. Reads and writes purge expired entries. An active service also sweeps roughly every 30 seconds and on startup after sleep. At most 40 phrases per visitor. Fixed one-minute request limits are 24 per visitor and 120 overall for voice, 6 and 30 for writing, and 60 and 600 for memory. Up to five speech requests and five writing requests can be in flight. Speech synthesis runs one at a time. A sixth speech request waits up to two seconds for a place before the page offers the device voice. These minute counters are in process memory. The shared IRIS budget is 1,800 upload-equivalent seconds per UTC day. An upload second uses one unit and a live second uses two. The app reserves 60 units for 30 seconds of live signing and reconciles them against observed usage. If both routes process a sentence, both count. At the configured estimate of $0.20 per uploaded minute and $0.40 per live minute for View, a full budget represents about $6. The daily counter persists separately. Actual provider billing can differ. A new cookie gets its own quota, so the site cap is important.
+
+`POST /api/listen` exists only with a Deepgram gateway and needs a consent header. See [Conversation Mode](CONVERSATION.md).
 
 The optional [IRIS routes and lifecycle](SPRITE.md) require same-origin consent. The default API paths are `GET /api/health`, `POST /api/speak`, `POST /api/suggest`, and `GET/POST/DELETE /api/memory`. Default writes require same-origin JSON and an application header. The static server exposes the public directory and the test report only.
 
@@ -173,6 +183,7 @@ node tests/gesture-stress.mjs
 "$PY" -B tests/browser_lines.py --width 1440
 "$PY" -B tests/browser_upload.py
 "$PY" -B tests/browser_live.py
+"$PY" -B tests/browser_conversation.py
 "$PY" -B tests/live_deadlines.py
 "$PY" -B tests/bench.py
 "$PY" -B check_release.py
@@ -180,7 +191,7 @@ node tests/gesture-stress.mjs
 
 The commands are independent, so they can run side by side. The WebRTC check uses two local browser processes and a simulated second endpoint. See [offline checks](SPRITE.md#offline-verification) for paths and the optional face-size check. The teaching checks use transformed versions of the same recorded gestures. They verify wiring, not recognition accuracy on new signers. The browser suite checks a trusted tap before audio initialization. Verify on an actual iPhone separately. The benchmark times five concurrent local requests with an already loaded model. Neither the browser tests nor the benchmark measures hosted latency.
 
-Run the release check before initializing version control. The checker expects a clean tree without caches, local databases, hidden configuration or unrelated files. For an additional local name check, pass newline-separated private terms through `MV_PRIVATE_TERMS` without storing them in this tree.
+Run the release check on a tree without `.git`, for example the output of `git archive`. The checker expects a clean tree without caches, local databases, hidden configuration or unrelated files. For an additional local name check, pass newline-separated private terms through `MV_PRIVATE_TERMS` without storing them in this tree.
 
 ## Credits
 

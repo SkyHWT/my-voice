@@ -2,6 +2,7 @@
 import argparse
 import signal
 import iris
+import listen
 import gzip
 from hashlib import sha256
 from functools import lru_cache
@@ -36,7 +37,9 @@ TYPES = {'.mjs':'text/javascript', '.js':'text/javascript', '.wasm':'application
          '.task':'application/octet-stream', '.onnx':'application/octet-stream',
          '.md':'text/plain; charset=utf-8', '.woff2':'font/woff2'}
 VOICE_WAIT = 2 # seconds
-LIMITS = {'speak': (24,120), 'memory': (60,600), 'suggest': (6,30), 'invite': (6,60)}
+# Conversation Mode's files, served only with a Deepgram connector.
+LISTENING = ('conversation.mjs','conversation.css','listening.mjs','listen-worklet.js')
+LIMITS = {'speak': (24,120), 'memory': (60,600), 'suggest': (6,30), 'invite': (6,60), 'listen': (40,160)}
 POLICY = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
           "img-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; "
           "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'")
@@ -216,7 +219,7 @@ class Agent(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 48
 
-    def __init__(self, address=('127.0.0.1',8080), *, data_dir=None, connector=None, iris_gateway=None, iris_live=False, iris_public=False):
+    def __init__(self, address=('127.0.0.1',8080), *, data_dir=None, connector=None, iris_gateway=None, iris_live=False, iris_public=False, listen_gateway=None):
         folder = Path(data_dir or Path.home()/'.local/share/my-voice-hackmas')
         if folder.resolve().is_relative_to(STATIC.resolve()):
             raise ValueError('Keep private data outside the public folder.')
@@ -224,6 +227,7 @@ class Agent(ThreadingHTTPServer):
         self.iris = iris.Iris(iris_gateway, self.memory.file.parent, live=iris_live) if iris_gateway else None
         self.invite = Invite(self.memory.file.parent) if self.iris and not iris_public else None
         self.connector = connector
+        self.listener = listen.Listener(listen_gateway, self.memory.file.parent) if listen_gateway else None
         self.suggestions = Suggestions(connector)
         self.quotas = Quotas()
         self.voice_slots = threading.BoundedSemaphore(5)
@@ -269,7 +273,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Vary','Accept-Encoding')
         if encoded:
             self.send_header('Content-Encoding','gzip')
-        self.send_header('Permissions-Policy','camera=(self), microphone=(), geolocation=()')
+        self.send_header('Permissions-Policy','camera=(self), microphone=('+('self' if self.server.listener else '')+'), geolocation=()')
         self.send_header('Content-Security-Policy',POLICY)
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('X-Content-Type-Options','nosniff')
@@ -322,6 +326,21 @@ class Handler(BaseHTTPRequestHandler):
         require(type(data) is dict)
         return data
 
+    def caption(self):
+        """One spoken turn in, its words out. The audio only ever lives in this call."""
+        require(self.headers.get('X-My-Voice')=='1' and self.headers.get('X-Listen-Consent')==listen.CONSENT)
+        require(self.headers.get_content_type()=='audio/wav')
+        size = self.headers.get_all('Content-Length',[])
+        require(not self.headers.get('Transfer-Encoding') and len(size)==1 and re.fullmatch('[0-9]{1,7}',size[0]))
+        if int(size[0]) > listen.LARGEST:
+            raise Rejected(413,'Please send a shorter recording.')
+        audio = self.rfile.read(int(size[0]))
+        self.server.quotas.check('listen',self.visitor)
+        try:
+            return self.reply(200,self.server.listener.caption(audio))
+        except listen.Error as error:
+            raise Rejected(error.code,error.message) from None
+
     def static(self):
         path = unquote(self.path.split('?',1)[0])
         if path in ARTICLES and ARTICLES[path].is_file():
@@ -338,6 +357,8 @@ class Handler(BaseHTTPRequestHandler):
             if not p.resolve().is_relative_to(STATIC) or any(x.startswith('.') for x in p.relative_to(STATIC).parts):
                 raise Rejected(404,'Not found.')
         asset = p.name.casefold()
+        if asset in LISTENING and not self.server.listener:
+            raise Rejected(404,'Not found.')
         if asset in ('iris.mjs','iris.css','iris-live.mjs'):
             self.identity(navigation=True)
             if not self.sentences or (asset=='iris-live.mjs' and not self.sentences.calls):
@@ -361,7 +382,7 @@ class Handler(BaseHTTPRequestHandler):
         self.identity()
         if self.command=='GET' and self.path=='/api/health':
             return self.reply(200,dict(voice=can_speak(), connector=self.server.connector is not None,
-                                       iris=self.sentences is not None,
+                                       iris=self.sentences is not None, listen=self.server.listener is not None,
                                        iris_live=bool(self.sentences and self.sentences.calls)))
         if self.command=='POST' and self.path=='/api/invite' and self.server.invite:
             data=self.body()
@@ -373,6 +394,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200,dict(iris=True))
         if self.command=='POST' and self.sentences and self.path in self.sentences.routes:
             return self.sentences.dispatch(self)
+        if self.command=='POST' and self.path=='/api/listen' and self.server.listener:
+            return self.caption()
         if self.command=='POST' and self.path=='/api/suggest':
             args=writing_request(self.body(),self.server.memory,self.visitor)
             self.server.quotas.check('suggest',self.visitor)
@@ -459,6 +482,7 @@ if __name__=='__main__':
     cli.add_argument('--iris-live',action='store_true',help='Also translate in real time. Costs twice as much per second')
     cli.add_argument('--iris-public',action='store_true',
                      help="Offer whole sentences to every visitor, not only through the private link. Get Sign-Speak's written approval first")
+    cli.add_argument('--deepgram-gateway',help='Managed Deepgram gateway URL. Turns on Conversation Mode')
     args=cli.parse_args()
     if (args.iris_live or args.iris_public) and not args.iris_gateway:
         cli.error('--iris-live and --iris-public need --iris-gateway.')
@@ -466,9 +490,14 @@ if __name__=='__main__':
         iris_gateway=iris.Gateway(args.iris_gateway,args.iris_model) if args.iris_gateway else None
     except ValueError:
         cli.error('Check the managed IRIS gateway.')
+    try:
+        listen_gateway=listen.Gateway(args.deepgram_gateway) if args.deepgram_gateway else None
+    except ValueError:
+        cli.error('Check the managed Deepgram gateway.')
     gateway=OpenRouter(args.openrouter_id,args.endpoint) if args.openrouter_id else None
     with Agent((args.host,args.port),data_dir=args.data_dir,connector=gateway,
-               iris_gateway=iris_gateway,iris_live=args.iris_live,iris_public=args.iris_public) as app:
+               iris_gateway=iris_gateway,iris_live=args.iris_live,iris_public=args.iris_public,
+               listen_gateway=listen_gateway) as app:
         def terminate(signum, frame):
             raise SystemExit(0)
         signal.signal(signal.SIGTERM, terminate)

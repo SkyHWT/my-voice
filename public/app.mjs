@@ -1146,6 +1146,7 @@ async function say(compare=false,device=false,preview=false) {
       if(recent.length>3) recent.shift()
       askOnce({label,text,tone})
     }
+    if(!compare)dispatchEvent(new CustomEvent('my-voice-said',{detail:{text,tone}}))
     status(missed || (compare ? 'Happy · Playful · Sad. Same words every time.' : 'Finished speaking.'))
   } catch (e) {
     if (id!==playback) return
@@ -1183,6 +1184,9 @@ invited.then(()=>fetch('/api/health')).then(r=>r.json()).then(data=>{
     $('link-note').textContent='This private link no longer works. Everything else here does.'
     show('link-note')
   }
+  // Conversation Mode comes only with a caption connector.
+  if(data.listen===true) Promise.all([import('./conversation.mjs'),styles('/conversation.css')])
+    .then(([m])=>m.mountConversation(document.querySelector('header nav'),document.querySelector('main'))).catch(()=>{})
   player.expressive=!!data.voice
   // No button that can only fail. It comes with the writing connector.
   connector=data.connector===true
