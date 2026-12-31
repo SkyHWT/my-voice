@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 MAX_SIZE = 50_000_000
 
 SOURCE = set("""
+public/camera-source.mjs tests/camera-source.test.mjs Start-GoPro.cmd
 public/reading.mjs public/vision/smile-strength.mjs public/preferences.mjs
 tests/browser_strength.py tests/browser_preferences.py tests/test_preferences.py tests/preferences.test.mjs
 tests/resting.test.mjs tests/smile-strength.test.mjs tests/gesture-stress.mjs tests/gesture-stress.test.mjs
