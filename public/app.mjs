@@ -4,6 +4,7 @@ import {Preferences,matchGesture,savedNote,usesLocalRecord} from './preferences.
 import {getClips,recognize,makePrototype} from './recognition.mjs'
 import {plot} from './replay.mjs'
 import {Draft,Capture,FrameRate,LIMIT,changeRange,insertion} from './compose.mjs'
+import {cameraSource} from './camera-source.mjs'
 import {openCamera} from './camera.mjs'
 import {guide,inventory} from './guide.mjs'
 import {PHRASES,lookup} from './phrases.mjs'
@@ -1016,7 +1017,7 @@ function failCamera(error) {
   if(chip==='used')chip='no help'
   stopCamera()
   slots=[];busy=0
-  tell(error?.name==='GraphicsError' ? error.message : 'Camera unavailable. Check camera permission or use a recording instead.')
+  tell(error?.name==='GraphicsError' ? error.message : cameraSource.selected ? 'Check Camera source, close any webcam preview and open the camera again.' : 'Camera unavailable. Check camera permission or use a recording instead.')
 }
 function completeTake(data,id){
   if(id!==revision)return
@@ -1097,6 +1098,9 @@ async function beginTake() {
   }catch(error){if(id===revision && !signal.aborted)failCamera(error)}
 }
 $('capture').onclick = beginTake
+$('camera-options').addEventListener('toggle',()=>{
+  if($('camera-options').open) cameraSource.bind($('camera-select'),$('camera-note'),$('camera-gopro'),$('camera-refresh'))
+})
 document.addEventListener('visibilitychange',()=>{if(document.hidden && controller) pane('')})
 window.addEventListener('pagehide',()=>{recent.length=0; learned.clear(); proposal=null; show('learn',false); pane('')})
 function playControls(playing) {
