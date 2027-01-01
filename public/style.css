@@ -48,6 +48,9 @@ video{max-height:365px;object-fit:contain;transform:scaleX(-1);background:#211f1
 #paths button{border-color:var(--edge);padding:15px 20px;font-size:17px;justify-content:flex-start;gap:16px;min-height:66px;border-radius:18px;text-align:left}
 #paths button:after{content:'→';margin-left:auto;font-size:23px;font-weight:420}
 #paths svg{color:var(--rust)}
+#paths #open-camera{background:var(--ink);border-color:var(--ink);color:#fff}
+#paths #open-camera:hover{background:#493d30}
+#paths #open-camera svg{color:#ff945e}
 .privacy{justify-content:center;margin:18px auto 0;gap:7px}
 .privacy svg{width:16px}
 #guide p{margin:10px 0}

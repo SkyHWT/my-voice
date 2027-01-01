@@ -288,6 +288,25 @@ def test_signs(page):
     page.layout()
 
 
+def test_front_camera(page):
+    """One tap on the front page opens the camera, without the practice screen."""
+    page.js("window.testClip='hello'; window.testSessions=0; window.saidBefore=trace.length")
+    check(page.js("q('#paths').firstElementChild.id==='open-camera' && "
+                  "q('#open-camera').getBoundingClientRect().bottom+scrollY<=innerHeight"),
+          'Open camera needs to be visible on the first screen')
+    page.click('#open-camera')
+    page.wait("pressed('#options')?.textContent==='hello' && value()==='hello'")
+    check(page.js("window.testSessions===1 && !q('#video').hidden && q('#capture').textContent==='Done'"),
+          'One tap did not open the camera once')
+    page.click('#capture')
+    check(page.js("!window.feedSign && q('#video').hidden && !q('#practice').hidden && "
+                  "q('#capture').textContent==='Open camera'"), 'Done did not lead to the practice signs')
+    page.click('#close')
+    check(page.js("!q('#open-camera').closest('[hidden]') && value()==='hello' && trace.length===saidBefore"),
+          'The front page did not come back, or the camera started speech')
+    page.click('#clear')
+
+
 def test_copy(page):
     page.js("window.testClip='hello'; window.testTone='happy'; window.testSessions=0")
     page.click('#copy')
@@ -770,6 +789,7 @@ def run(page):
         page.open(*size)
         test_signs(page)
         test_scenes(page)
+        test_front_camera(page)
         test_copy(page)
         test_teach(page)
         test_speech(page)

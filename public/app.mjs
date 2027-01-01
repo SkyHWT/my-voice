@@ -752,6 +752,12 @@ async function sample(scene) {
 $('watch').onclick = ()=>sample(SCENES[0])
 for (const scene of SCENES) action(scene.scene,()=>sample(scene),$('samples')).dataset.clip=scene.label
 $('copy').onclick = ()=>pane('copy')
+// One tap from the front page. Closing the camera leaves the practice signs.
+$('open-camera').onclick = ()=>{
+  pane('copy')
+  beginTake()
+  $('stage').scrollIntoView({block:'nearest'})
+}
 $('teach').onclick = $('teach-it').onclick = ()=>pane('teach')
 $('reset-takes').onclick = ()=>pane('teach')
 for(const term of ['help','want','need','what','doctor','eat']){
