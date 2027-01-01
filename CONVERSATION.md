@@ -15,7 +15,7 @@ Captions are **turn-based**. A caption is final shortly after the partner pauses
 
 ## Try it without a partner
 
-Tap **Conversation** at the top, or open the page with `#conversation` at the end of the address, and pick **Clinic front desk** or **Pharmacy**. Or choose **Try a sample → Clinic** or **Pharmacy → Keep going**. A made-up front desk or pharmacist says three short lines. Tap a reply, hear it in three feelings, choose one and press **Speak**, or sign or type your own. The next line comes after you speak.
+Tap **Conversation** at the top, or open the page with `#conversation` at the end of the address, and pick **Clinic front desk** or **Pharmacy**. Or choose **Try a sample → Clinic** or **Pharmacy → Keep going**. A made-up front desk or pharmacist says three short lines. Press **Sign your answer** to answer on camera, or **Type it**. Or tap a reply and hear it in three feelings. Choose one and press **Speak**. The next line comes after you speak.
 
 The voices were made with this app's own speech engine and are stored in the app. The microphone stays off. Each line goes through the same caption service as a real partner's. The live service heard each of the six lines four times and got every word right. If a caption does not arrive, the page shows the script and labels it as the script.
 

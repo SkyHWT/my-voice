@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Voice · A voice for your gestures</title>
-<meta name="description" content="Turn a gesture or a typed message into speech. Choose the words and the tone.">
+<meta name="description" content="Sign to the camera, type the rest, and hear it in the tone you choose.">
 <link rel="icon" href="/art/voice.svg"><link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/toast.css">
 <script type="module" src="/app.mjs"></script>
@@ -24,9 +24,9 @@
     <small>Use this address in Quik on the same private Wi-Fi. Stop in Quik to end transmission. Uncheck to use USB.</small>
   </section>
   <p id="link-note" role="status" hidden></p>
-  <div class="poster" id="poster"><h2>Same words.<br>Your tone.</h2>
-    <p>Choose from 250 signs, teach a gesture or type. Then choose how it sounds.</p>
-    <button id="compare" class="compare" data-icon="studio">Hear it three ways</button>
+  <div class="poster" id="poster"><h2>Sign it.<br>Type the rest.</h2>
+    <p>Sign to the camera, one sign at a time. Type names, numbers and what it misses.</p>
+    <div class="start"><button id="open-camera" data-icon="hand">Start signing</button><button id="start-typing" data-icon="keyboard">Type</button></div>
   </div>
   <div id="stage" hidden>
     <div class="preview">
@@ -67,7 +67,6 @@
     </div>
   </div>
   <div id="paths">
-    <button id="open-camera" data-icon="cam">Open camera</button>
     <button id="watch" data-icon="play">Try a sample</button>
     <button id="copy" data-icon="welcome">Copy a sign</button>
     <button id="teach" data-icon="plus">Teach it your own</button>
@@ -91,6 +90,7 @@
 <section class="paper" aria-label="Speech composer">
   <div class="line"><h2>Your words</h2><button id="keep-line" class="lite" data-icon="bookmark" disabled><span>Keep line</span></button>
     <button id="clear" class="lite" data-icon="refresh">Start over</button></div>
+  <div id="ways"><button id="add-sign" data-icon="hand">Add a sign</button><span>or type below. Mix both in one message.</span></div>
   <div id="blocks" class="bar" aria-label="Signs in your message" role="group"></div>
   <div id="pending"></div>
   <section id="matches" hidden>
@@ -108,7 +108,7 @@
     <small>Only in this browser until deleted. Otherwise, 24 hours on the server.</small>
     <div class="bar"><button class="plain" id="approve-learning">Learn</button><button class="lite" id="decline-learning">Not now</button></div>
   </div>
-  <div class="editor"><textarea id="words" maxlength="240" rows="4" placeholder="Type here or try a gesture…" aria-label="Your words"></textarea>
+  <div class="editor"><textarea id="words" maxlength="240" rows="4" placeholder="Your signs appear here. Type the rest…" aria-label="Your words"></textarea>
   <div id="facts" class="bar" role="group" aria-label="Words to check first" hidden></div>
   <div class="line"><button id="more" hidden class="lite" data-icon="star" aria-describedby="sharing" disabled>More ways to say it</button>
   <button id="stress-toggle" class="lite" aria-expanded="false" aria-controls="stress-panel" hidden>Emphasis</button>
@@ -141,7 +141,7 @@
     <button id="preview" class="plain" data-icon="studio" disabled>See it first</button>
     <button class="primary" id="speak" data-icon="volume" disabled>Speak</button>
   </div>
-  <div id="compare-slot"></div>
+  <div id="compare-slot"><button id="compare" class="compare" data-icon="studio">Hear it three ways</button></div>
   <p class="fine" id="device-note" hidden>Device voices don’t provide a pitch curve.</p>
   <button id="device" class="plain" hidden>Device voice</button>
   <p id="output" role="status">You choose when to speak.</p>

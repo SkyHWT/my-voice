@@ -34,6 +34,13 @@ body:not(.talking):has(#video:not([hidden])) #conversation-jump{display:none}
 #listen[aria-pressed=true]{background:var(--ink);color:#fff}
 #listen i{width:11px;height:11px;background:#ff8a66;border-radius:2px}
 #listen-status{color:var(--muted)}
+/* A sample's replies push your words down. With a real partner, Add a sign is on the same screen. */
+#answer:has(+ #replies[hidden]){display:none}
+#answer{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
+#answer button{min-height:48px;padding:0 18px;font-size:16px;gap:9px}
+#answer-sign{background:var(--ink);color:#fff}
+#answer-sign:enabled:hover{background:#513622}
+#answer-sign svg{color:#ff945e}
 #replies{margin:4px 0 14px}
 #replies .quick{min-height:48px}
 #conversation-samples{align-items:center;margin:4px 0 10px}

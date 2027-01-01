@@ -250,8 +250,10 @@ def signing(page, fake, size):
     ask(page, size)
     agree(page)
     page.js("window.testClip='hello'")
-    page.click('#copy')
-    page.click('#capture')
+    # Signing is next to your words, also while two people talk.
+    check(page.js("(r=>r.top>=0 && r.bottom<=innerHeight)(q('#add-sign').getBoundingClientRect())"),
+          'The sign button is off screen during a conversation')
+    page.click('#add-sign')
     page.wait("pressed('#options')?.textContent==='hello' && value()==='hello'")
     check(page.js("state()==='listening' && tracks[0].readyState==='live'"), 'Signing stopped listening')
     page.click('#close')
@@ -354,6 +356,18 @@ def clinic(page, fake, size, talk='clinic'):
         check(page.js(f"partners()[{step}].innerText.includes('{who}') && state()==='sample'"), 'The sample partner needs a name')
         check(page.js("q('#replies').querySelectorAll('button').length===2"), 'Expected two replies')
         page.image(f'conversation-{talk}-{step}')
+        if step == 1:  # Answer with a sign and type the rest, without leaving the conversation.
+            page.click('#answer-type')
+            check(page.js("document.activeElement===q('#words')"), 'Type it did not lead to the words')
+            page.click('#clear')
+            page.js("window.testClip='blue'")
+            page.click('#answer-sign')
+            page.wait("pressed('#options')?.dataset.label==='blue' && value()==='blue'")
+            page.type('#words', ' pen, please.', append=True)
+            check(page.js("value()==='blue pen, please.' && q('#blocks').childElementCount===1 && state()==='sample' && !q('#replies').hidden"),
+                  'Signing and typing an answer broke the conversation')
+            page.image(f'conversation-{talk}-signed')
+            page.click('#close')
         page.click('#replies button')
         check(page.js('value()') == reply, 'The reply did not reach the editor')
         check(page.js("!q('#feel').hidden && q('#feel #compare').textContent.startsWith('Hear it ')"), 'The reply has no feelings to choose from')

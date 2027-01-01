@@ -255,8 +255,8 @@ class Chrome:
 
 def test_signs(page):
     page.image('home')
-    check(page.js("q('#compare').getBoundingClientRect().bottom<=innerHeight"),
-          'The comparison needs to be visible on the first screen')
+    check(page.js("['#open-camera','#start-typing','#add-sign'].every(s=>q(s).getBoundingClientRect().bottom<=innerHeight)"),
+          'Signing and typing need to be visible on the first screen')
     check(page.js("!value() && q('#speak').disabled && !trace.length"), 'Unexpected initial speech')
     page.click('#watch')
     page.wait("pressed('#options')?.textContent==='hello'")
@@ -291,9 +291,8 @@ def test_signs(page):
 def test_front_camera(page):
     """One tap on the front page opens the camera, without the practice screen."""
     page.js("window.testClip='hello'; window.testSessions=0; window.saidBefore=trace.length")
-    check(page.js("q('#paths').firstElementChild.id==='open-camera' && "
-                  "q('#open-camera').getBoundingClientRect().bottom+scrollY<=innerHeight"),
-          'Open camera needs to be visible on the first screen')
+    page.click('#start-typing')
+    check(page.js("document.activeElement===q('#words')"), 'Type did not lead to the words')
     page.click('#open-camera')
     page.wait("pressed('#options')?.textContent==='hello' && value()==='hello'")
     check(page.js("window.testSessions===1 && !q('#video').hidden && q('#capture').textContent==='Done'"),
@@ -304,6 +303,19 @@ def test_front_camera(page):
     page.click('#close')
     check(page.js("!q('#open-camera').closest('[hidden]') && value()==='hello' && trace.length===saidBefore"),
           'The front page did not come back, or the camera started speech')
+    page.click('#clear')
+    # Typing and signing share one message, in either order.
+    page.type('#words','Wait,')
+    page.js("window.testClip='blue'")
+    page.click('#add-sign')
+    page.wait("pressed('#options')?.dataset.label==='blue'")
+    check(page.js("value()==='Wait, blue' && q('#ways').offsetParent===null"), 'A sign should join the typed words')
+    page.image('sign-and-type')
+    page.type('#words',' pill, 10 mg?',append=True)
+    check(page.js("value()==='Wait, blue pill, 10 mg?' && q('#blocks').childElementCount===1 && trace.length===saidBefore"),
+          'Typing after a sign lost the sign or started speech')
+    page.click('#capture')
+    page.click('#close')
     page.click('#clear')
 
 
@@ -732,7 +744,7 @@ def test_scenes(page):
     page.wait("pressed('#options')?.dataset.label==='blue'")
     check(page.js('value()')=='I lost my wallet. Where is the police station? Now. blue','The next scene removed typed words')
     page.click('#clear')
-    check(page.js("q('#poster #compare')!==null"),'The comparison should return to the first screen')
+    check(page.js("q('#compare-slot #compare')!==null"),'The comparison should return below Speak')
     # A picked alternative counts as a change too.
     page.click('#watch')
     page.wait("pressed('#options')?.dataset.label==='hello'")

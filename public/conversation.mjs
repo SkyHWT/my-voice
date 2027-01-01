@@ -44,6 +44,7 @@ export function mountConversation(nav, main, use = () => {}) {
     </div>
     <ol id="turns" tabindex="0" aria-label="Conversation"></ol>
     <p id="turns-empty">Partner’s words appear here. What you speak with My Voice appears here too.</p>
+    <div id="answer" role="group" aria-label="Your answer"><button id="answer-sign">${icon('hand', 20)}Sign your answer</button><button id="answer-type" class="plain">${icon('keyboard', 20)}Type it</button></div>
     <div id="replies" role="group" aria-label="Sample replies" hidden></div>
     <div id="listen-bar"><button id="listen" class="plain"></button><p id="listen-status" role="status"></p></div>
     <div id="conversation-samples" class="bar"><small>No partner? Try a sample:</small></div>
@@ -89,6 +90,9 @@ export function mountConversation(nav, main, use = () => {}) {
     jump.innerHTML = target === 'words' ? icon('down', 20) + '<span>Your words</span>'
       : icon('chat', 20) + `<span>${fresh ? 'New reply' : 'Conversation'}</span>`
   }
+  // Both ways to answer, right under what the other person said.
+  $('answer-sign').onclick = () => document.getElementById('add-sign').click()
+  $('answer-type').onclick = () => go(paper, document.getElementById('words'))
   let waiting = false
   const look = () => {
     if (waiting) return
@@ -317,7 +321,7 @@ export function mountConversation(nav, main, use = () => {}) {
     mine.waiting = true
     const box = $('replies'), title = document.createElement('p')
     title.className = 'fine'
-    title.textContent = 'Tap a reply, choose how it should feel and press Speak. Or sign or type your own.'
+    title.textContent = 'Or tap a reply, choose how it should feel and press Speak.'
     box.replaceChildren(title, ...replies.map(line => {
       const button = document.createElement('button')
       button.type = 'button'

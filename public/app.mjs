@@ -432,7 +432,7 @@ function closeLines(){
 // Three feelings for the same words, whenever a sample's sentence is in the message.
 const threeWays = () => feel && draft.text===feel.text ? feel.ways : null
 function showFeel(){
-  const ways=threeWays(), button=$('compare'), place=$(ways ? 'feel-slot' : active ? 'compare-slot' : 'poster')
+  const ways=threeWays(), button=$('compare'), place=$(ways ? 'feel-slot' : 'compare-slot')
   show('feel',Boolean(ways))
   if(button.parentNode!==place)place.append(button)
   $('mood').textContent=ways ? feel.mood ?? 'Which one do you mean?' : ''
@@ -752,12 +752,17 @@ async function sample(scene) {
 $('watch').onclick = ()=>sample(SCENES[0])
 for (const scene of SCENES) action(scene.scene,()=>sample(scene),$('samples')).dataset.clip=scene.label
 $('copy').onclick = ()=>pane('copy')
-// One tap from the front page. Closing the camera leaves the practice signs.
-$('open-camera').onclick = ()=>{
-  pane('copy')
-  beginTake()
-  $('stage').scrollIntoView({block:'nearest'})
+// One tap to the camera, from the front page and from your words. The draft stays.
+// Closing the camera leaves the practice signs.
+$('open-camera').onclick = $('add-sign').onclick = ()=>{
+  const whole=$('input').classList.contains('sentence-mode')
+  if(!whole){
+    pane('copy')
+    beginTake()
+  }
+  $(whole ? 'input' : 'stage').scrollIntoView({block:'nearest'})
 }
+$('start-typing').onclick = ()=>words.focus()
 $('teach').onclick = $('teach-it').onclick = ()=>pane('teach')
 $('reset-takes').onclick = ()=>pane('teach')
 for(const term of ['help','want','need','what','doctor','eat']){
