@@ -137,31 +137,41 @@ $('stress-toggle').onclick = ()=>{
   expandStress(true)
   renderStress()
 }
-let sentences
+// Both come with the private link only. `checker` asks IRIS about one sign.
+let sentences, checker=null, moments=null
 function sentenceSnapshot(previous=null) {
   return {draft:draft.clone(),originLabel,cue,keyword,said,sentence:true,previous}
 }
-function enableSentences([{mountSentence,privacy},live]) {
+function enableSentences([{mountSentence,privacy},live,,{mountWordCheck,sameChoice,wordPrivacy}]) {
   const policy=$('camera-policy')
   const local=policy.textContent
   const facePolicy=$('face-policy')
   const localFace=facePolicy.textContent
   const limits=$('privacy-info').querySelector('p')
   const localLimits=limits.textContent
+  const stays=document.querySelector('p.privacy[data-icon=lock]').lastChild
+  const localStays=stays.textContent
+  let whole=false
+  const where=()=>{
+    policy.textContent=whole
+      ? privacy(live)+' Sign-Speak may keep your video and use it to improve their AI.'
+      : checker?.on ? wordPrivacy+' Sign-Speak may keep your video and use it to improve their AI.' : local
+    stays.textContent=checker?.on ? 'Clips of unsure signs go to Sign-Speak. The rest stay on this device.' : localStays
+  }
   sentences=mountSentence($('input'),{
     live,
     camera:sentenceCamera(openCamera),
-    mode(whole) {
+    mode(next) {
+      whole=next
       if(whole) {
+        checker?.clear()
         pane('')
         preload({signs:false})
       }
       limits.textContent=whole
         ? 'Sign naturally. Lower your hands for 1.5 seconds or tap Done to finish. Check the words before you speak. Not for medical, emergency or police use.'
         : localLimits
-      policy.textContent=whole
-        ? privacy(live)+' Sign-Speak may keep your video and use it to improve their AI.'
-        : local
+      where()
       facePolicy.textContent=whole ? 'Writing help receives no facial measurements.' : localFace
     },
     insert(text,expression,retake) {
@@ -188,6 +198,51 @@ function enableSentences([{mountSentence,privacy},live]) {
     undo:()=>$('undo').click(),
     lines:()=>$('write-lines').click()
   })
+  checker=mountWordCheck(document.querySelector('.sentence-panel'),{
+    toggled(on) {
+      where()
+      document.querySelector('#one-sign small').textContent=on ? 'Your device + IRIS' : 'On your device'
+      // The clip needs a larger picture. Open the camera again for it.
+      if(controller && active!=='teach'){finishSession();beginTake()}
+      showSigns()
+    },
+    changed(ask) {
+      // Two models agree on the word you already have. Nothing left to check.
+      const block=ask && draft.blocks.find(b=>b.ask===ask.id)
+      if(block && ask.word && ask.sure && !block.merged && agreed(block.choices,ask)===block.index)block.question=false
+      showSigns()
+      if(ask?.word && !player.current)status('IRIS read “'+ask.word+'”. Check the sign before you speak.')
+    }
+  })
+  agreed=(choices,ask)=>ask?.word ? sameChoice(ask.word,choices.map(({label,text})=>[label,text ?? labelText(label)])) : -1
+}
+const labelText=label=>label.startsWith('custom-') ? saved.find(v=>v.label===label)?.text : lookup(label)
+// Blocks hold a number, because Undo copies them and a clip cannot be copied.
+const asks=new Map()
+const askFor=b=>asks.get(b?.ask)
+// The choice IRIS named, or -1.
+let agreed=()=>-1
+// A word only IRIS knows enters your message as typed words. It is never
+// learned as a gesture, and no model is trained with it.
+function useWord(text,{block,slot}){
+  const before=draft.text
+  const change=block
+    ? {value:before.slice(0,block.start)+text+before.slice(block.end),range:{start:block.start,end:block.end},caret:block.start+text.length}
+    : insertion(before,slot.position,text,LIMIT)
+  if(!change || change.value.length>LIMIT)return tell('Make room in your message.')
+  const snapshot={...sentenceSnapshot(undo),low:[...low]}
+  changing()
+  draft.edit(change.value,change.range)
+  adjustAnchors(before,change.range,slot)
+  if(slot){
+    low=low.filter(item=>item!==slot)
+    cue=slot.tone||null
+    draft.cueStrength=slot.strength??75
+    if(cue)noticeFace()
+  }
+  undo=snapshot
+  options()
+  status('Check your words and tone, then press Speak.')
 }
 // Every word of a long translation has to be visible to be checked.
 function fitWords() {
@@ -348,6 +403,13 @@ function noticeTone(t,stress,strength) {
   show('hint')
 }
 function options(){
+  showSigns()
+  closeLines()
+  showChecks()
+  render()
+  showFeel()
+}
+function showSigns(){
   const b=current()
   const group=$('blocks')
   group.replaceChildren()
@@ -373,15 +435,20 @@ function options(){
         else {
           adjustAnchors(before)
           b.question=false
-          if(previous!==i) considerLearning(b,label)
+          // What IRIS said must never teach our own model.
+          if(previous!==i && !askFor(b)?.said) considerLearning(b,label)
         }
         options()
       },$('options'))
       btn.dataset.label=label
       pressed(btn,b.index===i)
+      btn.classList.toggle('iris-match',i===agreed(b.choices,askFor(b)))
     })
     $('caution').textContent=b.merged ? warning : b.question ? 'Check this sign or choose a different word.' : ''
   }
+  $('matches').querySelector('.iris-note')?.remove()
+  const second=askFor(b) && checker?.note(askFor(b),{index:agreed(b.choices,askFor(b)),chosen:b.index,use:word=>useWord(word,{block:b})})
+  if(second)$('matches').append(second)
   const pending=$('pending')
   pending.replaceChildren()
   low.forEach(slot=>{
@@ -391,18 +458,17 @@ function options(){
     prompt.textContent=unsure+(slot.result.merged?' '+warning:'')
     row.append(prompt)
     pending.append(row)
+    const same=agreed(slot.result.choices,slot.ask)
     slot.result.choices.forEach(({label},index)=>action(label.startsWith('custom-') ? saved.find(v=>v.label===label)?.text||'Your gesture' : label,()=>{
       low=low.filter(item=>item!==slot)
       if(!insertSign(slot,index)) low.push(slot)
       options()
-    },row))
-    action('Redo',()=>{low=low.filter(item=>item!==slot); retryAt(slot)},row)
-    action('Dismiss',()=>{low=low.filter(item=>item!==slot);options()},row).className='lite'
+    },row).classList.toggle('iris-match',index===same))
+    action('Redo',()=>{checker?.cancel(slot.ask);low=low.filter(item=>item!==slot); retryAt(slot)},row)
+    action('Dismiss',()=>{checker?.cancel(slot.ask);low=low.filter(item=>item!==slot);options()},row).className='lite'
+    const second=slot.ask && checker?.note(slot.ask,{index:same,use:word=>useWord(word,{slot})})
+    if(second)row.append(second)
   })
-  closeLines()
-  showChecks()
-  render()
-  showFeel()
 }
 // Numbers, each "not" and names of the last signed sentence. Tap to select one.
 function showChecks(){
@@ -594,6 +660,7 @@ $('undo').onclick=()=>{
   changing()
   undo=previous.previous||null
   said=previous.said
+  if(previous.low)low=previous.low
   draft=previous.draft
   draft.tone=tone
   if(!draft.text.trim())restoreReading()
@@ -611,6 +678,8 @@ function stopCamera() {
   controller = null
   session = null
   capture = null
+  moments?.stop()
+  moments = null
   show('faster',false)
   show('video',false)
   show('cue',false)
@@ -633,6 +702,7 @@ function pane(mode) {
   show('camera-options',mode!=='watch' && !usingWireless())
   show('drawing',mode==='watch')
   show('live',mode==='copy'||mode==='teach')
+  checker?.show(mode!=='watch' && mode!=='teach')
   show('practice',mode==='copy')
   show('lesson',mode==='teach')
   slots=[]
@@ -653,6 +723,8 @@ $('clear').onclick = ()=>{
   startOver()
 }
 function startOver(){
+  checker?.clear()
+  asks.clear()
   restoreReading()
   draft = new Draft()
   undo=said=null; low=[]; redoSlot=null; cue=null; originLabel=''; asked=''; taken=''
@@ -673,6 +745,7 @@ function insertSign(slot,index){
   asked=''
   adjustAnchors(before,null,slot)
   const b=current()
+  b.ask=slot.ask?.id
   if(result.merged) {b.question=true;b.merged=true}
   cue=slot.tone||null
   draft.cueStrength=slot.strength??75
@@ -707,6 +780,10 @@ async function read(data,id) {
       redoSlot=null
     }
     slot.result={...result,merged:!!data.merged,confident:result.confident&&!data.merged}
+    if(data.clip){
+      slot.ask={id:slot.serial,clip:data.clip,state:'ready'}
+      asks.set(slot.serial,slot.ask)
+    }
     let message=unsure
     if(result.uncertain){
       if(low.length+draft.blocks.length<8)low.push(slot)
@@ -715,6 +792,7 @@ async function read(data,id) {
       if(!insertSign(slot))return
       message=selected(current()).text+(data.merged?' ? · '+warning:result.confident?'':' ? · Check this sign.')
     }
+    if(result.uncertain || !slot.result.confident)checker?.ask(slot.ask)
     options()
     if(draft.blocks.length+low.length>=8 && controller){
       stopCamera()
@@ -1102,6 +1180,7 @@ function completeTake(data,id){
 function finishSession(timeout=false){
   if(!controller)return
   const data=capture?.start!=null ? capture.finish() : null
+  if(data)data.clip=moments?.cut()
   if(data)completeTake(data,revision)
   stopCamera()
   $('capture').disabled=busy>0
@@ -1150,7 +1229,9 @@ async function beginTake() {
         const advice=(frame.seen ? 'I see your hand. Lower it, then sign.' : frame.face ? 'I can’t see your hands. Move back until your shoulders and both hands show.' : 'I can’t see you. Check the light and the camera, and face it.')
         if($('readout').textContent!==advice)tell(advice)
       }
+      moments?.frame(frame.hands || capture.start!==null)
       const data=capture.push(frame)
+      if(data)data.clip=moments?.cut()
       const next=frame.hands?'Recording…':capture.start!==null?'Lower your hands…':''
       if(next && next!==phase)tell(next)
       phase=next
@@ -1158,9 +1239,10 @@ async function beginTake() {
         completeTake(data,id)
         phase=''
       } else if(data===null)tell('Sign a little more slowly.')
-    },error=>{if(id===revision&&controller)failCamera(error)},signal,{graphics:chip==='used'})
+    },error=>{if(id===revision&&controller)failCamera(error)},signal,{graphics:chip==='used',wide:Boolean(checker?.on) && active!=='teach'})
     if(id!==revision||signal.aborted)return opened.stop()
     session=opened
+    if(active!=='teach')moments=checker?.record($('video').srcObject) ?? null
     cameraLoaded=true
     $('capture').disabled=false
     $('capture').textContent=active==='teach'?'Finish gesture':'Done'
@@ -1253,7 +1335,7 @@ const styles=href=>new Promise(ready=>{
 const invited=!invite ? Promise.resolve() : fetch('/api/invite',{method:'POST',
   headers:{'Content-Type':'application/json','X-My-Voice':'1'},body:JSON.stringify({code:invite})}).catch(()=>{})
 invited.then(()=>fetch('/api/health')).then(r=>r.json()).then(data=>{
-  if(data.iris===true) Promise.all([import('./iris.mjs'),data.iris_live===true ? import('./iris-live.mjs') : null,styles('/iris.css')])
+  if(data.iris===true) Promise.all([import('./iris.mjs'),data.iris_live===true ? import('./iris-live.mjs') : null,styles('/iris.css'),import('./iris-word.mjs')])
     .then(parts=>{
       enableSentences(parts)
       if(invite)$('whole').click()

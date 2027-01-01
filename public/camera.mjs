@@ -100,7 +100,7 @@ export async function createDetector({graphics=false}={}) {
   })
 }
 
-export async function openCamera(video, onFrame, onError, signal, {sentence=false,speech=false,graphics=false}={}) {
+export async function openCamera(video, onFrame, onError, signal, {sentence=false,speech=false,graphics=false,wide=false}={}) {
   const devices = globalThis.navigator?.mediaDevices
   if (!devices?.getUserMedia) throw new Error('Camera access needs HTTPS or localhost.')
   if (signal?.aborted) throw new DOMException('Camera closed.', 'AbortError')
@@ -183,7 +183,7 @@ export async function openCamera(video, onFrame, onError, signal, {sentence=fals
     const local = { facingMode:{ ideal:'user' }, width:{ ideal:640 }, height:{ ideal:480 }, frameRate:{ ideal:30 } }
     const desired = sentence ? {
       ...local, width:{ ideal:1280 }, height:{ ideal:720 }, resizeMode:{ ideal:'none' }
-    } : local
+    } : wide ? { ...local, width:{ ideal:960 }, height:{ ideal:720 } } : local
     let media
     if (usingWireless()) {
       const source = await wirelessStream(signal,fail)
@@ -195,7 +195,7 @@ export async function openCamera(video, onFrame, onError, signal, {sentence=fals
     } catch (error) {
       // Some older drivers reject even ideal formats. Never retry a denial,
       // or start another request after the user has switched away.
-      if (stopped || cameraSource.goPro || !sentence || !['OverconstrainedError','ConstraintNotSatisfiedError','NotFoundError'].includes(error.name)) throw error
+      if (stopped || cameraSource.goPro || desired===local || !['OverconstrainedError','ConstraintNotSatisfiedError','NotFoundError'].includes(error.name)) throw error
       media = await cameraSource.request(local,signal)
     }
     if (stopped) {

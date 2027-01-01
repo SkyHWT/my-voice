@@ -62,6 +62,7 @@ class Fake(ThreadingHTTPServer):
         self.delay = 0
         self.usage = 3
         self.text = SENTENCE
+        self.confidence = .78
 
     def handle_error(self, *args):
         pass
@@ -177,4 +178,4 @@ class Handler(BaseHTTPRequestHandler):
         time.sleep(f.delay)
         text = {'empty':' \n\u0001 ', 'long':'a'*241}.get(scenario, f.text)
         self.send(200, dict(status='completed', text=text, usage=dict(input_seconds=f.usage),
-                            confidence=.78, segments=[]))
+                            confidence=f.confidence, segments=[]))

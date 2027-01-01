@@ -150,7 +150,7 @@ For a local-only preview, omit both `--openrouter-id` and `--iris-gateway`. The 
 
 ## Optional whole-sentence signing
 
-**One sign at a time** stays on your device. For **Whole sentence**, the host needs a Sign-Speak account and a Custom API connector. With a gateway, access is by invitation unless explicitly made public. The default model is `iris.5.view`. See [private configuration](SPRITE.md#who-can-use-it) for the link, routes, limits and the `--iris-gateway`, `--iris-model`, `--iris-live` and `--iris-public` options. Omit the gateway to remove the selector, assets and API routes.
+**One sign at a time** stays on your device. By invitation you can turn on **Double-check signs with IRIS**: a sign the on-device model is unsure of, or one you ask about, is also read by Sign-Speak IRIS. You choose the word, and nothing IRIS says trains the gesture model. For this and for **Whole sentence**, the host needs a Sign-Speak account and a Custom API connector. With a gateway, access is by invitation unless explicitly made public. The default model is `iris.5.view`. See [private configuration](SPRITE.md#who-can-use-it) for the link, routes, limits and the `--iris-gateway`, `--iris-model`, `--iris-live` and `--iris-public` options. Omit the gateway to remove the selector, assets and API routes.
 
 Get written approval from Sign-Speak before making this interface available to the public under [section 3.4](https://www.sign-speak.com/legal/commercial). Do not use transcripts for training or distillation. Do not rely on the results for medical, emergency or police purposes.
 
@@ -173,6 +173,7 @@ Live framing uses 4:3 in landscape and 3:4 in portrait. Square video stays squar
 | One sign at a time, samples, choosing a tone, typing | No recordings, joint positions or face cues | Nothing |
 | Saved lines and settings | Matching stays local. A selected line can be sent for preview, speech, writing help or an explicit save. Volume stays local. | Only explicit saves below. Browser storage may be unavailable or cleared |
 | Whole sentence after consent | A silent MP4, or WebM if MP4 is unavailable, goes through the app server to Sign-Speak when you finish | Aggregate daily seconds only. No clip or transcript is saved by this endpoint |
+| Double-check signs with IRIS, after consent | A silent clip of a sign the on-device model is unsure of, or one you ask about, goes the same way. Other clips stay in the tab | Aggregate daily seconds only |
 | Conversation if enabled, after consent | Each spoken turn, as audio, goes through the app server to Deepgram | Aggregate daily seconds and request count only. No audio or caption |
 | Real-time setup if enabled | Network address and connection details, followed by a moving test pattern. No camera images before Start signing | Aggregate daily seconds only |
 | Real-time signing if enabled | Silent camera video goes to Sign-Speak while signing. Final text returns to the browser | No video, SDP or transcript stored by the app |

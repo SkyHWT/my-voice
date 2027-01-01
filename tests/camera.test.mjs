@@ -86,6 +86,22 @@ test('only sentences request HD and a rejected format falls back without retaini
   assert.equal(video.srcObject,undefined)
 })
 
+test('a second opinion asks for a larger 4:3 picture and falls back to the usual one', async t => {
+  const controller = new AbortController(), calls = []
+  let grant
+  replaceGlobal(t,'window',new EventTarget())
+  replaceGlobal(t,'navigator',{ mediaDevices:{ getUserMedia({video}){
+    calls.push([video.width.ideal,video.height.ideal])
+    if(calls.length===1)throw new DOMException('Unsupported resolution','OverconstrainedError')
+    return new Promise(resolve=>{ grant = resolve })
+  } } })
+  const pending = openCamera({},()=>{},()=>{},controller.signal,{wide:true})
+  controller.abort()
+  grant({getTracks:()=>[]})
+  await assert.rejects(pending,{name:'AbortError'})
+  assert.deepEqual(calls,[[960,720],[640,480]])
+})
+
 test('exiting while the HD request is pending suppresses a late fallback', async t => {
   const controller = new AbortController()
   let reject, calls = 0

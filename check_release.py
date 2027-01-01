@@ -23,8 +23,8 @@ tests/resting.test.mjs tests/smile-strength.test.mjs tests/gesture-stress.mjs te
 listen.py public/conversation.mjs public/talks.mjs public/conversation.css public/listening.mjs public/listen-worklet.js
 tests/test_listen.py tests/listening.test.mjs tests/browser_conversation.py
 eval/captions.py eval/captions.json CONVERSATION.md HANDOFF.md
-iris.py iris_live.py public/iris.mjs public/iris-live.mjs public/iris.css SPRITE.md
-tests/virtual-camera.mjs tests/iris.test.mjs tests/test_iris.py tests/fake_iris.py tests/test_live.py tests/live_deadlines.py tests/browser_live.py tests/browser_upload.py tests/peer.mjs tests/face_width.py
+iris.py iris_live.py public/iris.mjs public/iris-live.mjs public/iris-word.mjs public/iris.css SPRITE.md
+tests/virtual-camera.mjs tests/iris.test.mjs tests/iris-word.test.mjs tests/browser_word.py tests/test_iris.py tests/fake_iris.py tests/test_live.py tests/live_deadlines.py tests/browser_live.py tests/browser_upload.py tests/peer.mjs tests/face_width.py
 public/credits.md README.md agent.py check_release.py memory.py requirements.txt suggest.py voice.py
 voice_assets/__init__.py voice_assets/engine.py voice_assets/expression.py voice_assets/NOTICE.md
 public/index.html public/style.css public/app.mjs public/compose.mjs public/guide.mjs
