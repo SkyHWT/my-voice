@@ -58,7 +58,7 @@ export function createFrameReader({sentence=false,speech=false}={}) {
     const shapes = face && result.faceBlendshapes?.[0]?.categories
     // A face cue may suggest a reading style. It never selects a voice or edits text.
     const {emotion:tone, strength, intensity} = cue(shapes, time, { signing:raised })
-    const frame = { points:assembleFrame({ face, pose, hands }), hands:raised, moving, ended, face:faceBox(face), tone, time,
+    const frame = { points:assembleFrame({ face, pose, hands }), hands:raised, seen:hands.length>0, moving, ended, face:faceBox(face), tone, time,
       ...(tone ? {strength} : {}) }
     if (speech) frame.intensity = intensity
     return frame

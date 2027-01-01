@@ -72,13 +72,17 @@ export function createRestTracker(hold = 1500) {
         // Back at its old place it still rests. A hand that is low, or was there
         // when the camera opened, has not begun.
         const home = near(s?.home) ? s.home : low || time-opened<300 ? palm : null
-        s = sides[side] = {trail:[],home,busy:!home,air:false,off:0,until:s?.until}
+        // Some people start to sign before the camera is ready. Watch a raised hand more closely.
+        s = sides[side] = {trail:[],home,busy:!home,air:false,off:0,until:s?.until,early:hold<Infinity && !!home && !low && time-opened<300}
       }
       s.time = time
       s.trail.push({time,views})
       while (s.trail.length>2 && s.trail[1].time<=time-memory) s.trail.shift()
       if (!s.busy) {
-        if (near(s.home)) {
+        if (s.early && time-s.trail[0].time>=300 && units.every((unit,i)=>!views[i] || stillFor(s.trail,i,STILL*unit)<300)) {
+          s.early = false
+          s.busy = true
+        } else if (near(s.home)) {
           s.off = 0
           const far = off(s.home)
           s.home = s.home.map((was,i)=>{
@@ -89,6 +93,7 @@ export function createRestTracker(hold = 1500) {
             return was.map((v,k)=>v+(palm[i][k]-v)*.03)
           })
         } else if (++s.off>1) {
+          s.early = false
           s.busy = true
           s.air = s.home[0][1]<=floor
         }

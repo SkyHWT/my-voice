@@ -402,14 +402,17 @@ def test_copy(page):
     page.click('#clear')
     page.js("window.testClip='quiet'; window.testGap=700; window.testVariation={speed:.25,scale:1}")
     page.click('#copy')
+    page.js("window.longWait=window.setTimeout; window.setTimeout=(f,t,...a)=>longWait(f,t===60000 ? 4000 : t,...a)")
     page.click('#capture')
     page.wait("!q('#frame-rate').hidden && q('#frame-rate').textContent.includes('reading slowly')")
     check(page.js("q('#faster').hidden"), 'Offered the graphics chip although this camera cannot use one')
     page.js("window.testVariation=null")
+    check(page.js("q('#cue').offsetParent!==null && q('#cue').textContent && q('#readout').textContent.startsWith(q('#cue').textContent)"), 'The camera picture does not say what to do')
     check(page.js('!trace.length'), 'Camera input or sign correction started speech or sent data')
     if page.touch:
-        page.wait("q('#video').hidden && q('#readout').textContent.includes('10 seconds')",13)
+        page.wait("q('#video').hidden && q('#readout').textContent.includes('a minute')",13)
         check(page.js("!window.feedSign && !trace.length"),'Idle timeout did not release the camera silently')
+        check(page.js("q('#cue').hidden"),'The camera message stayed after the camera closed')
     page.layout()
     page.click('#clear')
 

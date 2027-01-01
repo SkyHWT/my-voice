@@ -18,7 +18,11 @@ import {mountSpeech} from './toast.mjs'
 
 const $ = id => document.getElementById(id)
 const show = (id,yes=true) => $(id).hidden = !yes
-const tell = text => $('readout').textContent = text
+// The first two sentences also sit on the camera picture, where a signer is looking.
+const tell = text => {
+  $('readout').textContent = text
+  $('cue').textContent = text.split(/(?<=[.?…]) /).slice(0,2).join(' ')
+}
 const status = text => $('output').textContent = text
 const pressed = (b,yes) => b.setAttribute('aria-pressed', String(yes))
 function action(text,fn,group) {
@@ -609,6 +613,7 @@ function stopCamera() {
   capture = null
   show('faster',false)
   show('video',false)
+  show('cue',false)
   $('capture').disabled = false
   $('capture').textContent = 'Open camera'
 }
@@ -1100,13 +1105,13 @@ function finishSession(timeout=false){
   if(data)completeTake(data,revision)
   stopCamera()
   $('capture').disabled=busy>0
-  if(!busy)tell(timeout?'Camera paused after 10 seconds.':'Camera off. Check your words.')
+  if(!busy)tell(timeout?'Camera paused after a minute without signing. Open it again when you’re ready.':'Camera off. Check your words.')
   if(active==='teach')refreshLesson()
 }
 function armTimer(){
   clearTimeout(idleTimer)
   // The graphics chip gets its trial, which always ends by itself.
-  idleTimer=setTimeout(()=>chip==='trying' ? armTimer() : finishSession(true),10000)
+  idleTimer=setTimeout(()=>chip==='trying' ? armTimer() : finishSession(true),60000)
 }
 async function beginTake() {
   if(controller)return finishSession()
@@ -1117,14 +1122,15 @@ async function beginTake() {
   controller=new AbortController()
   const signal=controller.signal
   show('video')
+  show('cue')
   show('hint',false)
   const size=signsLoaded?14:23
-  tell(cameraLoaded?'Opening your camera…':'Loading camera and sign models. About '+size+' MB on first use, then cached by your browser.')
+  tell(cameraLoaded?'Opening your camera. Don’t sign yet…':'Getting ready. Don’t sign yet. Loading about '+size+' MB the first time…')
   show('frame-rate',false)
   const meter=new FrameRate()
   $('capture').disabled=true
   capture=new Capture()
-  let phase=''
+  let phase='', waiting=null, met=false
   try{
     const opened=await openCamera($('video'),frame=>{
       if(id!==revision || !capture)return
@@ -1136,7 +1142,14 @@ async function beginTake() {
         show('frame-rate',slow)
         show('faster',slow && chip==='untried' && Boolean(session?.faster))
       }
-      if(frame.hands)armTimer()
+      if(frame.hands){armTimer();met=true}
+      // Nothing has counted as a sign yet. Say what the camera sees.
+      waiting ??= frame.time
+      if(!met && frame.time-waiting>4000){
+        waiting=frame.time
+        const advice=(frame.seen ? 'I see your hand. Lower it, then sign.' : frame.face ? 'I can’t see your hands. Move back until your shoulders and both hands show.' : 'I can’t see you. Check the light and the camera, and face it.')
+        if($('readout').textContent!==advice)tell(advice)
+      }
       const data=capture.push(frame)
       const next=frame.hands?'Recording…':capture.start!==null?'Lower your hands…':''
       if(next && next!==phase)tell(next)

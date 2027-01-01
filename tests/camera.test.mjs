@@ -124,7 +124,7 @@ test('video uses the anatomical sides, skips iris points and drops stale landmar
     faceLandmarks:[marks(478,.125)], poseLandmarks:[marks(33,.50)],
     leftHandLandmarks:[marks(21,.25)], rightHandLandmarks:[marks(21,.75)]
   },750)
-  assert.deepEqual(Object.keys(frame).sort(),['ended','face','hands','moving','points','time','tone'])
+  assert.deepEqual(Object.keys(frame).sort(),['ended','face','hands','moving','points','seen','time','tone'])
   assert.equal(frame.points.length,1629)
   assert.equal(frame.time,750)
   assert.equal(frame.hands,true)

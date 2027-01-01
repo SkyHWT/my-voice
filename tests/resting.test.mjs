@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {createRestTracker} from '../public/resting.mjs'
 import {createFrameReader} from '../public/camera.mjs'
 import {Capture} from '../public/compose.mjs'
 import {getClips,recognize} from '../public/recognition.mjs'
@@ -203,4 +204,19 @@ test('a raised hand that the signing hand stays on is kept',async ()=>{
   assert.deepEqual(far.choices,alone.choices)
   const touching=add([.02,.02])
   assert.deepEqual((await recognize(touching,clip.fps,[],idle)).choices,(await recognize(touching,clip.fps)).choices)
+})
+
+test('a small sign that began before the camera was ready still counts, and a still hand does not',()=>{
+  const pose=[];pose[11]={x:.62,y:.5};pose[12]={x:.38,y:.5}
+  const counted=size=>{
+    const rest=createRestTracker()
+    for(let time=0;time<5000;time+=40){
+      const y=.42+size*.16*Math.sin(time/1000*Math.PI*4)
+      const points=Array.from({length:21},(_,i)=>({x:.5+.01*(i%4),y:y-.01*(i%5)}))
+      if(Object.keys(rest([{side:'right',points}],{pose,aspect:4/3,time}).moving).length)return true
+    }
+    return false
+  }
+  assert.equal(counted(.2),true)
+  assert.equal(counted(.02),false)
 })
