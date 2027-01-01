@@ -230,8 +230,11 @@ class Gateway:
 
 class Budget:
     """Inputs are video seconds. Persist only UTC day and upload-equivalent seconds."""
-    def __init__(self, directory=None, clock=time.time):
+    def __init__(self, directory=None, clock=time.time, daily=DAILY):
+        if type(daily) is not int or not 30 <= daily <= DAILY:
+            raise ValueError('The daily limit is 30 to 1800 seconds.')
         self.clock = clock
+        self.daily = daily
         self.file = Path(directory)/'iris-usage.json' if directory else None
         self.recent = {}
         self.day, self.used = None, 0
@@ -245,7 +248,7 @@ class Budget:
         if self.file:
             temp = self.file.with_suffix('.tmp')
             # Keep any overrun in memory until concurrent refunds have settled.
-            temp.write_text(json.dumps([self.day, min(DAILY, self.used)]))
+            temp.write_text(json.dumps([self.day, min(self.daily, self.used)]))
             temp.replace(self.file)
 
     def reserve(self, visitor, duration, *, transfer=False, live=False):
@@ -258,7 +261,7 @@ class Budget:
         history = self.recent.get(visitor, deque())
         while history and history[0] <= now - 60:
             history.popleft()
-        if self.used + units > DAILY:
+        if self.used + units > self.daily:
             raise Error('limit', 429, SPENT)
         if not transfer and len(history) >= 4:
             raise Error('limit', 429, PACE)
@@ -271,10 +274,10 @@ class Budget:
 
     def live_allowance(self, reserved):
         """Live seconds available to this call, including its own reservation."""
-        return (DAILY - self.used) / LIVE_RATE + reserved
+        return (self.daily - self.used) / LIVE_RATE + reserved
 
     def exhaust(self):
-        self.used = DAILY
+        self.used = self.daily
         self.blocked = True
 
     def settle(self, duration, billed, *, live=False, day=None):
@@ -303,10 +306,10 @@ def single(headers, name):
 
 
 class Iris:
-    def __init__(self, gateway, directory=None, *, live=False):
+    def __init__(self, gateway, directory=None, *, live=False, daily=DAILY):
         """Uploads only, unless the host asks for real-time calls as well."""
         self.gateway = gateway
-        self.budget = Budget(directory)
+        self.budget = Budget(directory, daily=daily)
         self.lock = Lock()
         self.sessions = {}
         self.jobs = {}

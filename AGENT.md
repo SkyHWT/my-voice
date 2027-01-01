@@ -49,6 +49,10 @@ If nothing is left, the model gets one more try with the reasons. If that fails 
 
 The agent runs the model without its long reasoning step. In one side-by-side try that took a step from 9.4 to 1.9 seconds. In three made-up visits on January 1, 2027, plans took 1 to 1.5 seconds and steps 1 to 4 seconds.
 
+## Whole sentences on the agent's address
+
+The agent's address also offers **Whole sentence** and **Double-check signs with IRIS**, without an invitation. Both use Sign-Speak IRIS and ask for consent before a clip leaves the device. This server sends at most 10 minutes of video a day (`--iris-daily 600`). After that, single signs, typing, captions and speech go on as before.
+
 Not for emergencies, medical interpretation or legal matters.
 
 ## Tests

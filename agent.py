@@ -223,12 +223,12 @@ class Agent(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 48
 
-    def __init__(self, address=('127.0.0.1',8080), *, data_dir=None, connector=None, iris_gateway=None, iris_live=False, iris_public=False, listen_gateway=None):
+    def __init__(self, address=('127.0.0.1',8080), *, data_dir=None, connector=None, iris_gateway=None, iris_live=False, iris_public=False, iris_daily=iris.DAILY, listen_gateway=None):
         folder = Path(data_dir or Path.home()/'.local/share/my-voice-hackmas')
         if folder.resolve().is_relative_to(STATIC.resolve()):
             raise ValueError('Keep private data outside the public folder.')
         self.memory = Memory(folder)
-        self.iris = iris.Iris(iris_gateway, self.memory.file.parent, live=iris_live) if iris_gateway else None
+        self.iris = iris.Iris(iris_gateway, self.memory.file.parent, live=iris_live, daily=iris_daily) if iris_gateway else None
         self.invite = Invite(self.memory.file.parent) if self.iris and not iris_public else None
         self.connector = connector
         self.listener = listen.Listener(listen_gateway, self.memory.file.parent) if listen_gateway else None
@@ -531,10 +531,14 @@ if __name__=='__main__':
     cli.add_argument('--iris-live',action='store_true',help='Also translate in real time. Costs twice as much per second')
     cli.add_argument('--iris-public',action='store_true',
                      help="Offer whole sentences to every visitor, not only through the private link. Get Sign-Speak's written approval first")
+    cli.add_argument('--iris-daily',type=int,default=iris.DAILY,metavar='SECONDS',
+                     help='Video seconds sent to IRIS per UTC day, 30 to 1800')
     cli.add_argument('--deepgram-gateway',help='Managed Deepgram gateway URL. Turns on Conversation Mode')
     args=cli.parse_args()
     if (args.iris_live or args.iris_public) and not args.iris_gateway:
         cli.error('--iris-live and --iris-public need --iris-gateway.')
+    if not 30<=args.iris_daily<=iris.DAILY:
+        cli.error('--iris-daily is 30 to 1800 seconds.')
     try:
         iris_gateway=iris.Gateway(args.iris_gateway,args.iris_model) if args.iris_gateway else None
     except ValueError:
@@ -545,7 +549,7 @@ if __name__=='__main__':
         cli.error('Check the managed Deepgram gateway.')
     gateway=OpenRouter(args.openrouter_id,args.endpoint) if args.openrouter_id else None
     with Agent((args.host,args.port),data_dir=args.data_dir,connector=gateway,
-               iris_gateway=iris_gateway,iris_live=args.iris_live,iris_public=args.iris_public,
+               iris_gateway=iris_gateway,iris_live=args.iris_live,iris_public=args.iris_public,iris_daily=args.iris_daily,
                listen_gateway=listen_gateway) as app:
         def terminate(signum, frame):
             raise SystemExit(0)

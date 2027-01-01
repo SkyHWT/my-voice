@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import Mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -73,6 +74,26 @@ class Offline(unittest.TestCase):
         budget.reserve('seven', 3)
         budget.settle(2, 0, day=day)
         self.assertEqual(budget.used, 3)
+
+    def test_a_lower_daily_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            budget = iris.Budget(directory, lambda:100, daily=600)
+            for i in range(30):
+                budget.reserve(str(i), 20)
+            with self.assertRaises(iris.Error) as caught:
+                budget.reserve('late', 1)
+            self.assertEqual(caught.exception.public, iris.SPENT)
+            self.assertEqual(json.loads(budget.file.read_text()), [0,600])
+            # A restart keeps the count, also under another limit.
+            self.assertEqual(iris.Budget(directory, lambda:100, daily=600).used, 600)
+            with self.assertRaises(iris.Error):
+                iris.Budget(directory, lambda:100, daily=300).reserve('late', 1)
+            app = Agent(('127.0.0.1',0), data_dir=directory, iris_gateway=Mock(), iris_public=True, iris_daily=600)
+            self.assertEqual(app.iris.budget.daily, 600)
+            app.server_close()
+        for wrong in (0, 29, 1801, 60.5, True):
+            with self.assertRaises(ValueError):
+                iris.Budget(daily=wrong)
 
     def test_release_prefix(self):
         pattern = re.compile(rb'(?i)s8k_[a-z0-9_-]{14,}')
