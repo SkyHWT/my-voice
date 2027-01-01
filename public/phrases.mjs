@@ -45,9 +45,9 @@ export const PHRASES = Object.freeze({
 // `ways` are three feelings for the same words, and `mood` asks which one fits.
 // `typed` is what a sign cannot carry safely, such as a dose.
 export const SCENES = Object.freeze([
-  {label:'hello',scene:'Party',text:PHRASES.hello,tone:'happy',ways:['happy','playful','gentle'],
-    mood:'An old friend, or someone who had a hard week?'},
-  {label:'hello',scene:'Clinic',text:"Hello! I'm here for my appointment.",tone:'gentle',ways:['happy','gentle','sad'],
+  {label:'hello',scene:'Old friend',text:"Hello! It's been so long!",tone:'happy',ways:['happy','playful','sad'],
+    mood:'Thrilled to meet again, or sorry it took this long?'},
+  {label:'hello',scene:'Clinic',text:"Hello! It's my first visit here.",tone:'gentle',ways:['happy','gentle','sad'],
     mood:'Cheerful, or tired and unwell?',talk:'clinic'},
   {label:'blue',scene:'Pharmacy',typed:'pill, 10 mg, twice a day?',text:'Is the blue pill 10 mg, twice a day?',
     tone:'calm',ways:['calm','sad','angry'],mood:'Just checking, or upset after asking twice?',talk:'pharmacy'},
@@ -57,7 +57,7 @@ export const SCENES = Object.freeze([
     mood:'Thrilled, or talking to a sleepy child?'},
   {label:'quiet',scene:'Late night',text:'Could you be a little quieter, please?',tone:'gentle',ways:['gentle','playful','angry'],
     mood:'Asking nicely, or for the third time?'},
-  {label:'police',scene:'Getting help',text:PHRASES.police,tone:'calm',ways:['calm','sad','angry'],
-    mood:'Holding steady, or badly shaken?'}
+  {label:'police',scene:'Lost wallet',text:'I lost my wallet. Where is the police station?',
+    tone:'calm',ways:['calm','sad','angry'],mood:'Keeping calm, or badly shaken?'}
 ].map(Object.freeze))
 export const TONES = ['calm','happy','gentle','playful','sad','angry']

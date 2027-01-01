@@ -109,7 +109,8 @@ def test_choose(page, size):
     page.wait("pressed('#options')?.textContent==='hello'")
     page.type('#words',' jacket',append=True)
     check(page.js(LINES)==['Hello! How are you?','I really like your jacket.'],'A typed word next to a sign should join the search')
-    page.click('#quick .saved:nth-of-type(2)')
+    # The scene's own sentence comes first and is not a saved line.
+    page.click('#quick .saved:nth-of-type(3)')
     check(page.js('value()')=='I really like your jacket.','The search word was left behind')
     page.click('#undo')
     page.click('#clear')

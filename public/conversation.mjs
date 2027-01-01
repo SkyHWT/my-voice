@@ -20,6 +20,14 @@ export function mountConversation(nav, main, use = () => {}) {
   open.setAttribute('aria-controls', 'conversation')
   open.innerHTML = icon('chat', 20) + '<span>Conversation</span>'
   nav.append(open)
+  // One tap from anywhere on the page to the other half of the conversation.
+  const jump = document.createElement('button')
+  jump.id = 'conversation-jump'
+  jump.type = 'button'
+  jump.hidden = true
+  main.after(jump)
+  const paper = main.querySelector('.paper'), words = main.querySelector('.editor')
+  paper.tabIndex = -1
 
   const root = document.createElement('section')
   root.id = 'conversation'
@@ -57,6 +65,51 @@ export function mountConversation(nav, main, use = () => {}) {
     onDrop: id => remove(turns.get(id))
   })
 
+  const inView = element => {
+    const {top, bottom, height} = element.getBoundingClientRect()
+    return height > 0 && bottom > 90 && top < innerHeight - 90
+  }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  function go(element, focus = element) {
+    element.scrollIntoView({block: 'start', behavior: calm.matches ? 'auto' : 'smooth'})
+    focus.focus({preventScroll: true})
+  }
+  let fresh = false                // a finished caption nobody has seen yet
+  function guide() {
+    const talking = !root.hidden
+    if (talking && inView(root)) fresh = false
+    const header = open.getBoundingClientRect().bottom > 0
+    const target = talking ? !inView(root) ? 'talk' : !inView(words) ? 'words' : '' : header ? '' : 'open'
+    const face = target + fresh
+    if (jump.dataset.face === face) return
+    jump.dataset.face = face
+    jump.dataset.to = target
+    jump.hidden = !target
+    jump.classList.toggle('fresh', fresh)
+    jump.innerHTML = target === 'words' ? icon('down', 20) + '<span>Your words</span>'
+      : icon('chat', 20) + `<span>${fresh ? 'New reply' : 'Conversation'}</span>`
+  }
+  let waiting = false
+  const look = () => {
+    if (waiting) return
+    waiting = true
+    requestAnimationFrame(() => { waiting = false; guide() })
+  }
+  for (const event of ['scroll', 'resize']) addEventListener(event, look, {passive: true})
+  new ResizeObserver(look).observe(document.body)
+  jump.onclick = () => {
+    if (root.hidden) reveal()
+    else if (jump.dataset.to === 'words') go(paper)
+    else go(root, $('listen'))
+  }
+  function reveal(smooth = true) {
+    root.hidden = false
+    document.body.classList.add('talking')
+    open.setAttribute('aria-expanded', 'true')
+    if (smooth) go(root, $('listen'))
+    look()
+  }
+
   function show(next, message) {
     state = root.dataset.state = next
     const on = next === 'listening' || next === 'paused'
@@ -92,6 +145,7 @@ export function mountConversation(nav, main, use = () => {}) {
     item.querySelector('small').textContent = {hearing: 'Hearing…', draft: 'Draft', writing: 'Finishing…', failed: 'Not captioned', script: 'No caption. This is the script.'}[stage] ?? ''
     item.querySelector('p').textContent = text
     item.querySelector('.retry')?.remove()
+    if (stage === 'final' && item.dataset.who === 'partner' && !inView(root)) { fresh = true; look() }
     if (follow) list.scrollTop = list.scrollHeight
   }
   function add(id) { turns.set(id, {id, item: row('partner', 'hearing'), text: '', busy: false, done: false}) }
@@ -206,6 +260,8 @@ export function mountConversation(nav, main, use = () => {}) {
   addEventListener('my-voice-said', ({detail}) => {
     if (root.hidden) return
     write(row('you', 'final'), 'final', detail.text)
+    // The answer appears up here, so come back to it. Someone typing already is left alone.
+    if (!inView(list) && document.activeElement?.id !== 'words') root.scrollIntoView({block: 'start'})
     if (!talk?.waiting) return
     talk.waiting = false
     $('replies').hidden = true
@@ -226,8 +282,7 @@ export function mountConversation(nav, main, use = () => {}) {
   }
   function sample(id) {
     clear()
-    root.hidden = false
-    open.setAttribute('aria-expanded', 'true')
+    reveal(false)
     talk = {script: TALKS[id], step: 0, waiting: false, quiet() {}, context: new (globalThis.AudioContext || globalThis.webkitAudioContext)()}
     talk.context.resume().catch(() => {})
     show('sample')
@@ -293,12 +348,15 @@ export function mountConversation(nav, main, use = () => {}) {
   function close() {
     clear()
     root.hidden = true
+    fresh = false
+    document.body.classList.remove('talking')
     open.setAttribute('aria-expanded', 'false')
+    look()
   }
+  // Pressing it again goes back to the conversation. Only Close and Clear remove words.
   open.onclick = () => {
-    if (!root.hidden) { close(); return }
-    root.hidden = false
-    open.setAttribute('aria-expanded', 'true')
+    if (!root.hidden) { go(root, $('listen')); return }
+    reveal(false)
     show('off')
     $('listen').focus({preventScroll: true})
     root.scrollIntoView({block: 'nearest'})
@@ -326,5 +384,8 @@ export function mountConversation(nav, main, use = () => {}) {
   })
   addEventListener('pagehide', closeMicrophone)
   show('off')
+  look()
+  // A link that ends in #conversation opens this page here.
+  if (location.hash === '#conversation') open.click()
   return {close, sample}
 }

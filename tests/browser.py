@@ -264,10 +264,10 @@ def test_signs(page):
         time.sleep(.28)  # Show a mid-gesture frame of the playing recording.
     page.image('watch')
     check(page.js("q('#options').children.length===3 && value()==='hello'"), 'Expected three candidates')
-    check(page.js("q('#sample-truth').textContent.includes('hello') && q('#quick button')?.textContent==='Hello! How are you?Suggested tone: Happy'"),
+    check(page.js("q('#sample-truth').textContent.includes('hello') && q('#quick button')?.textContent===\"Hello! It's been so long!Suggested tone: Happy\""),
           'No recorded label or quick sentence')
     page.click('#quick button')
-    check(page.js("value()==='Hello! How are you?' && !trace.length"), 'Quick sentence spoke or made a request')
+    check(page.js("value()===\"Hello! It's been so long!\" && !trace.length"), 'Quick sentence spoke or made a request')
     page.click('#undo')
     check(page.js("value()==='hello' && q('#blocks').childElementCount===1"), 'Undo lost the sign')
     page.type('#words', ' One more thing.', append=True)
@@ -654,13 +654,13 @@ def test_articles(page,size):
               'Text too small to read')
         page.image('page-'+path[1:])
 
-SCENES = [('hello','Hello! How are you?','happy','Hear it happy, playful and gentle'),
-          ('hello',"Hello! I'm here for my appointment.",'gentle','Hear it happy, gentle and sad'),
+SCENES = [('hello',"Hello! It's been so long!",'happy','Hear it happy, playful and sad'),
+          ('hello',"Hello! It's my first visit here.",'gentle','Hear it happy, gentle and sad'),
           ('blue','Is the blue pill 10 mg, twice a day?','calm','Hear it calm, sad and angry'),
           ('blue','Do you have this in blue?','happy','Hear it happy, playful and sad'),
           ('giraffe','Look at the giraffe!','playful','Hear it happy, playful and gentle'),
           ('quiet','Could you be a little quieter, please?','gentle','Hear it gentle, playful and angry'),
-          ('police','Please call the police.','calm','Hear it calm, sad and angry')]
+          ('police','I lost my wallet. Where is the police station?','calm','Hear it calm, sad and angry')]
 PHARMACY = 3
 
 def test_scenes(page):
@@ -698,7 +698,7 @@ def test_scenes(page):
     page.click('#compare')
     page.wait("q('#output').textContent.includes('Same words every time')",30)
     check(page.js("trace.filter(([kind])=>kind==='/api/speak').map(([,body])=>body.text+' '+body.tone)")==
-          ['Please call the police. '+tone for tone in ('calm','sad','angry')],'Wrong three feelings')
+          ['I lost my wallet. Where is the police station? '+tone for tone in ('calm','sad','angry')],'Wrong three feelings')
     check(page.js("q('#output').textContent")=='Calm · Sad · Angry. Same words every time. Pick the one you mean, then Speak.',
           'The comparison should end with a choice')
     check(page.js("[q('#tones'),q('#speak')].every(e=>{const r=e.getBoundingClientRect();return innerWidth>820 || r.top>=0 && r.bottom<=innerHeight})"),
@@ -711,7 +711,7 @@ def test_scenes(page):
           'Changed words keep the scene\'s feelings')
     page.click('#samples button:nth-child(4)')
     page.wait("pressed('#options')?.dataset.label==='blue'")
-    check(page.js('value()')=='Please call the police. Now. blue','The next scene removed typed words')
+    check(page.js('value()')=='I lost my wallet. Where is the police station? Now. blue','The next scene removed typed words')
     page.click('#clear')
     check(page.js("q('#poster #compare')!==null"),'The comparison should return to the first screen')
     # A picked alternative counts as a change too.

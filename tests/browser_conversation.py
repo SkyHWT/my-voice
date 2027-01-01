@@ -282,6 +282,47 @@ def clear(page, fake, size):
     new_partner(page)
 
 
+def switching(page, fake, size):
+    # The way in is labelled at every size, and nothing is lost by pressing it again.
+    page.open(*size)
+    page.wait("q('#conversation-open')")
+    shown = "(e=>{const r=e.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight})"
+    check(page.js(shown + "(q('#conversation-open span'))"), 'The Conversation button has no label')
+    check(page.js("q('#conversation-jump').hidden"), 'Two ways in at once')
+    page.js("scrollTo({top:9999,behavior:'instant'})")
+    page.wait("!q('#conversation-jump').hidden && q('#conversation-jump').textContent==='Conversation'")
+    page.js("q('#conversation-jump').click()")
+    page.wait("!q('#conversation').hidden && " + shown + "(q('#listen')) && q('#conversation-jump').hidden")
+    page.click('#listen')
+    agree(page)
+    page.wait("partners()[0]?.dataset.state==='final'")
+    page.type('#words', 'See you at noon.')
+    page.js("q('#conversation').scrollIntoView({block:'start',behavior:'instant'})")
+    check(page.js(shown + "(q('#turns')) && " + shown + "(q('#words')) && " + shown + "(q('#tones')) && " + shown + "(q('#speak'))"),
+          'Their words and your words do not share the screen')
+    check(page.js("innerWidth>820 || Math.abs(q('.paper').offsetWidth-q('#conversation').offsetWidth)<2"), 'The editor is narrower')
+    page.js("q('#conversation-open').click()")
+    check(page.js("!q('#conversation').hidden && state()==='listening' && partners().length>0 && value()==='See you at noon.'"),
+          'Pressing Conversation again lost the conversation')
+    page.js("document.body.style.paddingBottom='150vh'; scrollTo({top:99999,behavior:'instant'})")
+    page.wait("q('#conversation-jump').dataset.to==='talk' && !q('#conversation-jump').hidden")
+    page.js("q('#words').blur()")
+    page.click('#conversation-jump')
+    page.wait(shown + "(q('#listen')) && q('#conversation-jump').hidden")
+    page.js("q('#conversation').style.marginBottom='150vh'; void 0")
+    page.wait("q('#conversation-jump').dataset.to==='words'")
+    page.click('#conversation-jump')
+    page.wait(shown + "(q('#words')) && q('#conversation-jump').dataset.to==='talk'")
+    page.js("q('#speak').click()")
+    page.wait("q('#turns li[data-who=you]') && " + shown + "(q('#listen'))")
+    page.click('#conversation-close')
+    check(page.js("!document.body.classList.contains('talking') && !q('#turns li')"), 'Close left something behind')
+    # A link straight to it. Nothing is heard until someone agrees.
+    page.js("history.replaceState(null,'','#conversation'); window.oldDocument=true; location.reload()")
+    page.wait("!window.oldDocument && window.state && q('#conversation') && !q('#conversation').hidden && state()==='off'")
+    check(page.js('!micCalls'), 'The link opened the microphone')
+
+
 TALKS = {'clinic': (2, 'Front desk', 'qualified interpreter', ['Hi there! Do you have an appointment today?',
         "Great, you're all checked in. Is there anything you need for your visit?",
         'Of course. The interpreter will be here in fifteen minutes. Is that okay?'],
@@ -378,7 +419,7 @@ def main():
                     continue
                 disabled(page, app, size)
                 print(size, 'disabled passed', flush=True)
-                for test in (consent, captions, playback, signing, clear, clinic, pharmacy):
+                for test in (consent, captions, playback, signing, clear, switching, clinic, pharmacy):
                     fake.calls, fake.status, fake.text = [], 200, 'Hello.'
                     try:
                         test(page, fake, size)
