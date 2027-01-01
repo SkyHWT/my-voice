@@ -4,7 +4,7 @@
 
 ![My Voice after Hear it three ways. The same sentence, Thank you so much, is drawn as three different voice curves for Happy, Playful and Sad.](docs/three-tones.png)
 
-The picture shows one sentence spoken in three tones. The curves are measured from the audio, so you can check the tone without hearing it. The live app is linked at the top right of the repository page, with no sign-in.
+The picture shows one sentence spoken in three tones. The curves are measured from the audio, so you can check the tone without hearing it. The app linked at the top right of the repository page is the version without the agent. This branch runs at its own address, the demo link in our Fly.io Hack-mas entry. Neither needs a sign-in.
 
 My Voice helps you speak an English message in the tone you choose. Start with a sign, mix in a typed sentence and keep signing. You can teach a new gesture or use the keyboard alone. The microphone stays off unless you start a conversation.
 
