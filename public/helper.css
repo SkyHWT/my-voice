@@ -39,3 +39,5 @@ body:has(#helper-next:not([hidden])) #conversation-jump[data-to=words]{display:n
   #helper form:not(#helper-form),#helper-next form{flex-wrap:wrap}
   #helper-next form button{width:100%}
 }
+/* A talk that is over needs no shortcut, and the button would lie on its last message. */
+body:has(#conversation.ended) #conversation-jump[data-to=words]{display:none}

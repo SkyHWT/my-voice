@@ -83,8 +83,11 @@ def sample(page, fake, model, spoken, size):
     page.wait("state()==='off'")
     check('New goal' in page.js("q('#listen-status').textContent"), 'Say what to do next')
     check(page.js("[...document.querySelectorAll('#helper-todo input')].map(b=>b.checked).join()") == 'false,true', 'Wrong list')
+    check('1 thing is still open' in page.js("q('#helper-status').textContent"), 'Take a last look at the plan')
+    check(page.js("!q('#conversation-jump').offsetWidth"), 'The floating button can cover the last message')
+    page.image('agent-over')
     page.click('#helper-todo li:first-child input')
-    page.wait("q('#helper-todo input').checked")
+    page.wait("q('#helper-todo input').checked && q('#helper-status').textContent.startsWith('Everything')")
     page.image('agent-done')
 
 
@@ -123,6 +126,7 @@ def agreement(page, fake, model, spoken, size):
     check(model.asked[-1]['goal'] == GOAL and model.asked[-1]['turns'][-1]['text'] == SHOP[1], 'The agent read something else')
     page.click('#listen')
     page.wait("state()==='off'")
+    check(not page.js("q('#helper-status').textContent.includes('Before you go')"), 'Nothing was said yet')
     page.click('#conversation-clear')
     page.wait("q('#helper-next').hidden && !q('#turns li')")
     page.click('#helper-forget')

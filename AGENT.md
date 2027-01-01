@@ -27,7 +27,7 @@ flowchart LR
 - **It starts by itself.** Each finished caption starts the next step. Nobody presses a button for it.
 - **It asks instead of guessing.** When the shop wants a name you never gave, it asks you and then goes on.
 - **It remembers the goal.** Told "text me, don't call" at the start, it brings that up when the shop says nobody answered the phone.
-- **It keeps a list.** Items are ticked off as they are settled. You can change any tick.
+- **It keeps a list.** It ticks an item only when it is sure. When the talk ends, the page says how many are still open, and you settle the rest. You can change any tick.
 - **It never speaks.** A reply goes to the editor with a suggested tone. You can hear the same words in three feelings. Only **Speak** says them.
 
 ## What the code checks

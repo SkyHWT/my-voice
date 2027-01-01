@@ -119,6 +119,7 @@ export function mountConversation(nav, main, use = () => {}) {
 
   function show(next, message) {
     state = root.dataset.state = next
+    root.classList.remove('ended')
     const on = next === 'listening' || next === 'paused'
     $('listen-agreement').hidden = next !== 'asking'
     $('listen-bar').hidden = next === 'asking'
@@ -130,6 +131,14 @@ export function mountConversation(nav, main, use = () => {}) {
       off: 'The microphone is off.', asking: '', opening: 'Opening the microphone…',
       listening: 'Microphone on. Listening to your partner.',
       sample: 'A made-up person with a computer voice and live captions. The microphone is off.', paused: 'Paused while My Voice speaks.'}[next]
+  }
+
+  // The talk is over. Your agent takes a last look at the plan.
+  function ended(message) {
+    show('off', message)
+    // With a question still open, the way to your words stays.
+    root.classList.toggle('ended', list.lastElementChild?.dataset.who === 'you')
+    tell('my-voice-ended')
   }
 
   function row(who, stage, name = who === 'you' ? 'You' : 'Partner') {
@@ -276,7 +285,7 @@ export function mountConversation(nav, main, use = () => {}) {
     talk.step++
     const {lines, over} = talk.script
     if (talk.step < lines.length) talk.timer = setTimeout(desk, BEAT, talk)
-    else { endSample(); show('off', over) }
+    else { endSample(); ended(over) }
   })
 
   // A sample conversation. The other person's recorded line is played and captioned like a real partner's.
@@ -374,7 +383,7 @@ export function mountConversation(nav, main, use = () => {}) {
   }
   $('listen').onclick = () => {
     if (state === 'sample') { endSample(); show('asking') }
-    else if (state !== 'off') stop()
+    else if (state !== 'off') { stop(); ended() }
     else if (agreed) start()
     else show('asking')
   }

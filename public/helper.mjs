@@ -49,7 +49,7 @@ export function mountHelper(talk, use, start) {
   const $ = id => root.querySelector('#' + id)
   const say = text => { $('helper-status').textContent = text }
 
-  let visit = null, asking = null, timer, since = 0, sample = false
+  let visit = null, asking = null, timer, since = 0, sample = false, leaving = false
   async function call(data, method = data ? 'POST' : 'GET') {
     asking?.abort()
     const mine = asking = new AbortController(), limit = setTimeout(() => mine.abort(), 27000)
@@ -120,6 +120,7 @@ export function mountHelper(talk, use, start) {
       box.checked = item.done
       box.onchange = async () => {
         visit.todo[i].done = box.checked
+        if (leaving) lastLook()
         try { await call({done: visit.todo.flatMap(({done}, n) => done ? [n] : [])}) } catch (error) { say(error.message) }
       }
       label.append(box, item.text)
@@ -137,7 +138,18 @@ export function mountHelper(talk, use, start) {
     $('helper-lines').replaceChildren(...(begun ? [] : [note('Start with one of these, or sign and type your own.'), ...visit.lines.map(button)]))
   }
 
+  // Your agent ticks only what it is sure of, and the last line comes after its last step.
+  // So when the talk ends, the person settles the rest. No model is asked.
+  function lastLook() {
+    if (!visit || !talk.turns().some(({who}) => who === 'you')) return
+    leaving = true
+    const open = visit.todo.filter(({done}) => !done).length
+    say(!open ? 'Everything on your list is done.'
+      : `Before you go: ${open === 1 ? '1 thing is' : open + ' things are'} still open. Tick what you got done.`)
+  }
+
   async function plan(goal) {
+    leaving = false
     $('helper-start').disabled = $('helper-sample').disabled = true
     say('Your agent is making a plan… This can take up to 25 seconds.')
     try {
@@ -153,6 +165,7 @@ export function mountHelper(talk, use, start) {
   // The other person finished a sentence. Nobody has to press anything.
   function heard() {
     if (!visit) return
+    leaving = false
     clearTimeout(timer)
     asking?.abort()
     asking = null
@@ -223,7 +236,8 @@ export function mountHelper(talk, use, start) {
   }
   addEventListener('my-voice-heard', heard)
   addEventListener('my-voice-said', quiet)
-  addEventListener('my-voice-cleared', () => { quiet(); if (visit) show(visit) })
+  addEventListener('my-voice-ended', lastLook)
+  addEventListener('my-voice-cleared', () => { quiet(); if (leaving) say(''); leaving = false; if (visit) show(visit) })
 
   const privacy = document.createElement('p')
   privacy.textContent = 'Your agent works only after you give it a goal. Then your goal, your answers to its questions, the captions and what you speak in this conversation go through our server to OpenRouter’s free AI models. Their providers may keep them and train on them. Phone, card and account numbers are taken out first. Your goal, its plan and your answers stay on this server for one day or until you press New goal. The other person’s words are not saved here.'
