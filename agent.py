@@ -359,7 +359,7 @@ class Handler(BaseHTTPRequestHandler):
         asset = p.name.casefold()
         if asset in LISTENING and not self.server.listener:
             raise Rejected(404,'Not found.')
-        if asset in ('iris.mjs','iris.css','iris-live.mjs'):
+        if asset in ('iris.mjs','iris.css','iris-live.mjs','iris-word.mjs'):
             self.identity(navigation=True)
             if not self.sentences or (asset=='iris-live.mjs' and not self.sentences.calls):
                 raise Rejected(404,'Not found.')

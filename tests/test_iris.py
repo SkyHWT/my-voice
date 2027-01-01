@@ -136,7 +136,7 @@ class Requests(unittest.TestCase):
         self.assertIsNone(self.service.calls)
         self.assertEqual({k: v for k, v in json.loads(fetch(self.app,'/api/health')[1]).items() if 'iris' in k},
                          dict(iris=True, iris_live=False))
-        self.assertEqual([fetch(self.app,p)[0] for p in ('/iris.mjs','/iris.css','/iris-live.mjs')], [200,200,404])
+        self.assertEqual([fetch(self.app,p)[0] for p in ('/iris.mjs','/iris.css','/iris-word.mjs','/iris-live.mjs')], [200,200,200,404])
         for path in iris_live.ROUTES:
             self.assertEqual(self.send(path.removeprefix('/api/iris'), b'', self.base)[0], 404, path)
         self.assertEqual(self.fake.calls, [])
@@ -436,7 +436,7 @@ class PrivateLink(unittest.TestCase):
             code = app.invite.code
             value = self.call(app, 'POST', '/api/invite', {'code':code})[2]['mv_invite'].split(';')[0]
             for cookie in ('', 'mv_invite='+value):
-                for path in ('/', '/iris.mjs', '/iris.css', '/iris-live.mjs?v=1'):
+                for path in ('/', '/iris.mjs', '/iris.css', '/iris-word.mjs', '/iris-live.mjs?v=1'):
                     for method in ('GET', 'HEAD'):
                         conn = HTTPConnection(*app.server_address, timeout=3)
                         try:
