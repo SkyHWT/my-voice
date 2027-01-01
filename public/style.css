@@ -321,3 +321,12 @@ textarea{height:61px;min-height:61px;font-size:19px}
 #camera-select{display:block;width:100%;min-width:0;box-sizing:border-box;border-radius:12px;padding:10px;font:inherit;color:inherit;background:white;border:1px solid #98968e}
 #camera-options div{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #camera-options button{flex:1 1 auto}
+
+#wireless-panel{background:#fff8ed;border:1px solid #e7c59a;border-radius:18px;padding:16px 18px;margin:0 0 15px;text-align:left}
+#wireless-panel label{font-weight:700;cursor:pointer}
+#wireless-panel input{accent-color:#b34c1a;width:17px;height:17px;vertical-align:middle}
+#wireless-panel p{font-size:14px;color:#874114;margin:7px 0}
+#wireless-panel.connected{background:#edf8f1;border-color:#a9cfbb}
+#wireless-panel.connected p{color:#11563d}
+#wireless-panel code{display:block;user-select:all;overflow-wrap:anywhere;font-size:14px}
+#wireless-panel small{display:block;margin-top:7px;line-height:1.4}

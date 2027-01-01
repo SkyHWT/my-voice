@@ -4,6 +4,7 @@ import {Preferences,matchGesture,savedNote,usesLocalRecord} from './preferences.
 import {getClips,recognize,makePrototype} from './recognition.mjs'
 import {plot} from './replay.mjs'
 import {Draft,Capture,FrameRate,LIMIT,changeRange,insertion} from './compose.mjs'
+import {setupWireless,usingWireless} from './wireless.mjs'
 import {cameraSource} from './camera-source.mjs'
 import {openCamera} from './camera.mjs'
 import {preload} from './preload.mjs'
@@ -624,7 +625,7 @@ function pane(mode) {
   show('paths',!mode)
   show('stage',mode)
   show('scenes',mode==='watch')
-  show('camera-options',mode!=='watch')
+  show('camera-options',mode!=='watch' && !usingWireless())
   show('drawing',mode==='watch')
   show('live',mode==='copy'||mode==='teach')
   show('practice',mode==='copy')
@@ -1063,7 +1064,7 @@ function failCamera(error) {
   if(chip==='used')chip='no help'
   stopCamera()
   slots=[];busy=0
-  tell(['GraphicsError','CameraChanged'].includes(error?.name) ? error.message : cameraSource.selected ? 'Check Camera source, close any webcam preview and open the camera again.' : 'Camera unavailable. Check camera permission or use a recording instead.')
+  tell(['GraphicsError','CameraChanged'].includes(error?.name) ? error.message : usingWireless() ? 'Check the wireless signal in Quik, then reopen the camera.' : cameraSource.selected ? 'Check Camera source, close any webcam preview and open the camera again.' : 'Camera unavailable. Check camera permission or use a recording instead.')
 }
 function completeTake(data,id){
   if(id!==revision)return
@@ -1143,6 +1144,7 @@ async function beginTake() {
     armTimer()
   }catch(error){if(id===revision && !signal.aborted)failCamera(error)}
 }
+setupWireless(()=>{if(controller)finishSession();sentences?.local()})
 $('capture').onclick = beginTake
 $('camera-options').addEventListener('toggle',()=>{
   if($('camera-options').open) cameraSource.bind($('camera-select'),$('camera-note'),$('camera-gopro'),$('camera-refresh'))

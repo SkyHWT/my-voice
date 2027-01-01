@@ -1,3 +1,4 @@
+import {usingWireless,wirelessStream} from './wireless.mjs'
 import {cameraSource,watchCamera,onSourceChange} from './camera-source.mjs'
 // Holistic sees the unmirrored video. Mirror only the preview with CSS.
 import { createRestTracker } from './resting.mjs'
@@ -108,12 +109,13 @@ export async function openCamera(video, onFrame, onError, signal, {sentence=fals
   let detector, stream, raf, ready = false, stopped = false, lastVideo = -1, lastTime = -Infinity
   let cancelOpening, trial = null
   const cancelled = new Promise((_, reject) => { cancelOpening = reject })
-  let unwatch
+  let unwatch, closeWireless
   const unsubscribe = onSourceChange(() => fail(Object.assign(new Error('Camera source changed. Open the camera when you’re ready.'),{name:'CameraChanged'})))
   function stop() {
     if (stopped) return
     stopped = true
     unsubscribe()
+    closeWireless?.()
     unwatch?.()
     signal?.removeEventListener('abort', stop)
     window.removeEventListener('pagehide', stop)
@@ -183,7 +185,12 @@ export async function openCamera(video, onFrame, onError, signal, {sentence=fals
       ...local, width:{ ideal:1280 }, height:{ ideal:720 }, resizeMode:{ ideal:'none' }
     } : local
     let media
-    try {
+    if (usingWireless()) {
+      const source = await wirelessStream(signal,fail)
+      closeWireless = source.stop
+      if (stopped) return closeWireless()
+      media = source.stream
+    } else try {
       media = await cameraSource.request(desired,signal)
     } catch (error) {
       // Some older drivers reject even ideal formats. Never retry a denial,
@@ -198,7 +205,7 @@ export async function openCamera(video, onFrame, onError, signal, {sentence=fals
     stream = media
     const track = media.getVideoTracks()[0]
     if (!track || track.readyState === 'ended') throw new Error('Camera disconnected.')
-    unwatch = watchCamera(track, devices, ended)
+    if (!closeWireless) unwatch = watchCamera(track, devices, ended)
     video.muted = true
     video.playsInline = true
     video.srcObject = media

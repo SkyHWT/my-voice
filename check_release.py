@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 MAX_SIZE = 50_000_000
 
 SOURCE = set("""
+Start-MediaMTX.cmd Start-Wireless.cmd WIRELESS.md wireless.py public/wireless.mjs tests/test_wireless.py tests/wireless.test.mjs experimental-fly.toml experimental-mediamtx.template.yml
 public/preload.mjs tests/preload.test.mjs
 public/camera-source.mjs tests/camera-source.test.mjs Start-GoPro.cmd
 public/reading.mjs public/vision/smile-strength.mjs public/preferences.mjs

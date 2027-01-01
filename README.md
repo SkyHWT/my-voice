@@ -102,6 +102,10 @@ python3 -m venv ../my-voice-env
 ../my-voice-env/bin/python -B agent.py --port 8080
 ```
 
+### GoPro over local Wi-Fi
+
+Use [the wireless receiver](WIRELESS.md) with FFmpeg on a trusted LAN. A computer receives the video and runs the local browser app. The hosted app keeps its usual camera and sample inputs. Public RTMPS relay support is experimental and has not passed a HERO12 broadcast test.
+
 ### Use a GoPro as the camera (Windows)
 
 You can use a GoPro over USB instead of a built-in webcam. It needs the GoPro Webcam utility.

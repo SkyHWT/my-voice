@@ -1,0 +1,48 @@
+app = "replace-with-your-app"
+primary_region = "nrt"
+
+[build]
+  image = "bluenviron/mediamtx:1"
+
+[processes]
+  app = "/etc/myvoice.yml"
+
+[[files]]
+  guest_path = "/etc/myvoice.yml"
+  secret_name = "MYVOICE_CONFIG"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+# Fly terminates TLS. Use the fly.dev hostname on the client.
+[[restart]]
+  policy = "never"
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 1935
+  auto_start_machines = false
+  auto_stop_machines = "off"
+  [[services.ports]]
+    port = 1935
+    handlers = ["tls"]
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 8554
+  auto_start_machines = false
+  auto_stop_machines = "off"
+  [[services.ports]]
+    port = 8554
+    handlers = ["tls"]
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 8888
+  auto_start_machines = false
+  auto_stop_machines = "off"
+  [[services.ports]]
+    port = 443
+    handlers = ["tls","http"]
+
