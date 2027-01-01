@@ -10,6 +10,8 @@ const KEPT = 200                   // turns on the page
 const LATE = 5000                  // ms a sample waits for its caption after the desk stops talking
 const BEAT = 700                   // ms before the desk answers
 
+const tell = name => dispatchEvent(new CustomEvent(name))
+
 // Captions for the other person, next to what you say. The draft in the editor is never touched.
 // `use` puts a sample reply in the editor. Only Speak says it.
 export function mountConversation(nav, main, use = () => {}) {
@@ -40,6 +42,7 @@ export function mountConversation(nav, main, use = () => {}) {
     <div id="listen-agreement" hidden>
       <h3>Before you listen</h3>
       <p>While listening is on, each thing the other person says is recorded, sent through our server to Deepgram and turned into text. We don’t keep the recording. Ask the other person first.</p>
+      <p id="listen-agent" hidden>Your agent is on. The text also goes to OpenRouter’s free AI models, whose providers may keep it and train on it. Tell the other person that too.</p>
       <div class="bar"><button id="listen-agree" class="primary">They agreed. Start listening</button><button id="listen-decline" class="plain">Not now</button></div>
     </div>
     <ol id="turns" tabindex="0" aria-label="Conversation"></ol>
@@ -51,7 +54,7 @@ export function mountConversation(nav, main, use = () => {}) {
     <p class="fine">Captions can be wrong. Ask again when a name, a number or a “not” matters. This text stays in this tab until you clear or close it.</p>`
   main.before(root)
   const privacy = document.createElement('p')
-  privacy.textContent = 'Conversation is off until you start it. While it listens, each spoken part goes through our server to Deepgram and comes back as text. The recording is not saved here, and the text stays in this tab. Neither is sent to OpenRouter.'
+  privacy.textContent = 'Conversation is off until you start it. While it listens, each spoken part goes through our server to Deepgram and comes back as text. The recording is not saved here, and the text stays in this tab. Neither is sent to OpenRouter unless you give your agent a goal.'
   document.getElementById('privacy-info').append(privacy)
   const $ = id => root.querySelector('#' + id)
   const list = $('turns')
@@ -195,6 +198,7 @@ export function mountConversation(nav, main, use = () => {}) {
       if (!text) return remove(turn)
       write(turn.item, 'final', text)
       turns.delete(turn.id)
+      tell('my-voice-heard')
     } catch (error) {
       if (gone()) return
       write(turn.item, 'failed', turn.text || (error.told ? error.message : OFFLINE))
@@ -319,6 +323,8 @@ export function mountConversation(nav, main, use = () => {}) {
     if (talk !== mine) return
     write(item, heard ? 'final' : 'script', heard || text)
     mine.waiting = true
+    tell('my-voice-heard')
+    if (!replies) return
     const box = $('replies'), title = document.createElement('p')
     title.className = 'fine'
     title.textContent = 'Or tap a reply, choose how it should feel and press Speak.'
@@ -348,6 +354,7 @@ export function mountConversation(nav, main, use = () => {}) {
     list.replaceChildren()
     empty()
     show('off', message)
+    tell('my-voice-cleared')
   }
   function close() {
     clear()
@@ -371,7 +378,8 @@ export function mountConversation(nav, main, use = () => {}) {
     else if (agreed) start()
     else show('asking')
   }
-  for (const [id, {title}] of Object.entries(TALKS)) {
+  for (const [id, {title, agent}] of Object.entries(TALKS)) {
+    if (agent) continue
     const button = document.createElement('button')
     button.type = 'button'
     button.dataset.talk = id
@@ -391,5 +399,21 @@ export function mountConversation(nav, main, use = () => {}) {
   look()
   // A link that ends in #conversation opens this page here.
   if (location.hash === '#conversation') open.click()
-  return {close, sample}
+  return {
+    close, sample, root,
+    open: () => root.hidden ? open.click() : go(root, $('listen')),
+    // Someone is still talking, or their caption is on its way.
+    hearing: () => [...turns.values()].some(({item}) => item.dataset.state !== 'failed'),
+    // The last finished words on both sides, for the agent.
+    turns: () => [...list.children].filter(({dataset}) => dataset.state === 'final' || dataset.state === 'script').slice(-8)
+      .map(item => ({who: item.dataset.who, text: item.querySelector('p').textContent.slice(0, 600)})),
+    // The agreement was for captions only. Ask again when an agent will read them too.
+    agent(on) {
+      if (on && $('listen-agent').hidden) {
+        agreed = false
+        if (session) stop('Your agent will read the captions now. Ask the other person again before you listen.')
+      }
+      $('listen-agent').hidden = !on
+    }
+  }
 }

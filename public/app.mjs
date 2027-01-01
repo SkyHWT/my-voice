@@ -1350,14 +1350,17 @@ invited.then(()=>fetch('/api/health')).then(r=>r.json()).then(data=>{
   // Conversation Mode comes only with a caption connector.
   if(data.listen===true) Promise.all([import('./conversation.mjs'),styles('/conversation.css')])
     .then(([m])=>{
-      talk=m.mountConversation(document.querySelector('header nav'),document.querySelector('main'),line=>{
+      const answer=line=>{
         feel=line
         useText(line.text)
         noticeTone(line.tone)
         status('Check your words and tone, then press Speak.')
         document.querySelector('.paper').scrollIntoView({block:'start'})
-      })
+      }
+      talk=m.mountConversation(document.querySelector('header nav'),document.querySelector('main'),answer)
       $('talk-sample').onclick=()=>{const {talk:id}=sampled;pane('');talk.sample(id)}
+      if(data.agent===true) return Promise.all([import('./helper.mjs'),styles('/helper.css')])
+        .then(([{mountHelper}])=>mountHelper(talk,answer,$('start-agent')))
     }).catch(()=>{})
   player.expressive=!!data.voice
   // No button that can only fail. It comes with the writing connector.

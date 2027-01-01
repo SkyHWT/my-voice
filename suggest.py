@@ -102,9 +102,11 @@ def selected(parts,used):
             i+=1
     return ''.join(words) if i==len(used) else None
 
-def drafts(content):
+def unfenced(content):
     """Read the model's JSON, with or without the code fence some models add."""
-    value=json.loads(re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$','',content))
+    return json.loads(re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$','',content))
+
+def drafts(value):
     return value.get('drafts') if type(value) is dict else value
 
 def checked(raw,parts):
@@ -150,20 +152,24 @@ class OpenRouter:
         payload={'parts':parts,'history':history}
         if cue is not None:
             payload['cue']=cue
+        return drafts(self.ask(SYSTEM,payload,FORMAT,TIMEOUT-1)) or []
+
+    def ask(self,system,payload,form,timeout,think=True):
+        """One question with a fixed answer format. Returns the JSON it sends back, or None."""
         content=json.dumps(payload,ensure_ascii=False,allow_nan=False)
         packet=dict(models=MODELS,stream=False,max_tokens=2000,
-                    reasoning=dict(effort='low',exclude=True),response_format=FORMAT,
-                    messages=[dict(role='system',content=SYSTEM),dict(role='user',content=content)])
-        http=HTTPConnection('sprite.internal',timeout=TIMEOUT-1)
+                    reasoning=dict(effort='low',exclude=True) if think else dict(enabled=False),response_format=form,
+                    messages=[dict(role='system',content=system),dict(role='user',content=content)])
+        http=HTTPConnection('sprite.internal',timeout=timeout)
         try:
             http.request('POST',self.path,json.dumps(packet).encode(),{'Content-Type':'application/json'})
             response=http.getresponse()
             if response.status!=200 or response.getheader('Content-Type','').split(';')[0].strip()!='application/json':
-                return []
+                return None
             data=response.read(32769)
             if len(data)>32768:
-                return []
-            return drafts(json.loads(data)['choices'][0]['message']['content'])
+                return None
+            return unfenced(json.loads(data)['choices'][0]['message']['content'])
         finally:
             http.close()
 

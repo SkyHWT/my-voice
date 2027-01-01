@@ -10,7 +10,9 @@ My Voice helps you speak an English message in the tone you choose. Start with a
 
 **Taking over? Start with the [handoff](HANDOFF.md).**
 
-**New: [Conversation Mode](CONVERSATION.md).** The hearing partner speaks, and Deepgram Nova-3 turns each spoken turn into a large caption through the Fly.io Sprites connector. You answer by signing or typing and choose the tone of your voice. It appears only when the server has that connector.
+**New: [your agent](AGENT.md).** Say once what you need to get done. It plans, follows the captions and works out your next line by itself. It asks you when a fact is missing, code checks every line, and only you can make it speak. Try **Plan with my agent → Watch it at a repair shop**.
+
+**[Conversation Mode](CONVERSATION.md).** The hearing partner speaks, and Deepgram Nova-3 turns each spoken turn into a large caption through the Fly.io Sprites connector. You answer by signing or typing and choose the tone of your voice. It appears only when the server has that connector.
 
 **250 ASL signs · teach your own · or type**
 

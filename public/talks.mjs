@@ -31,6 +31,16 @@ export const TALKS = Object.freeze({
         {text: "No, that's clear now. Thank you so much!", tone: 'happy', ways: ['happy', 'gentle', 'playful']},
         {text: "That's everything. You've been very kind.", tone: 'gentle', ways: ['gentle', 'happy', 'sad']}]}
     ]
+  },
+  // No replies here. The agent reads each caption and works out its own.
+  repair: {
+    who: 'Repair shop', agent: true,
+    over: 'End of the sample. Press New goal and tell your agent what you need.',
+    lines: [
+      {audio: '/repair/1.pcm', text: 'Hi there! Picking up a repair? What name is it under?'},
+      {audio: '/repair/2.pcm', text: 'Found it. We called you on Monday, but nobody answered.'},
+      {audio: '/repair/3.pcm', text: "No problem, I've made a note. It comes to sixty five dollars, and it's ready now. Is that okay?"}
+    ]
   }
 })
 

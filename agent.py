@@ -12,6 +12,7 @@ import mimetypes
 import os
 import re
 import secrets
+from helper import Helper, Resting
 from memory import DAY, CUSTOM, WORDS, Memory, valid_label, valid_vector
 from suggest import Suggestions, OpenRouter, PATHS, TONES
 import threading
@@ -37,9 +38,12 @@ TYPES = {'.mjs':'text/javascript', '.js':'text/javascript', '.wasm':'application
          '.task':'application/octet-stream', '.onnx':'application/octet-stream',
          '.md':'text/plain; charset=utf-8', '.woff2':'font/woff2'}
 VOICE_WAIT = 2 # seconds
+# The agent's page files, served only with its connector.
+HELPING = ('helper.mjs','helper.css')
 # Conversation Mode's files, served only with a Deepgram connector.
 LISTENING = ('conversation.mjs','talks.mjs','conversation.css','listening.mjs','listen-worklet.js')
-LIMITS = {'speak': (24,120), 'memory': (60,600), 'suggest': (6,30), 'invite': (6,60), 'listen': (40,160)}
+LIMITS = {'speak': (24,120), 'memory': (60,600), 'suggest': (6,30), 'invite': (6,60), 'listen': (40,160),
+          'agent': (12,40)}
 POLICY = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
           "img-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; "
           "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'")
@@ -229,6 +233,7 @@ class Agent(ThreadingHTTPServer):
         self.connector = connector
         self.listener = listen.Listener(listen_gateway, self.memory.file.parent) if listen_gateway else None
         self.suggestions = Suggestions(connector)
+        self.helper = Helper(connector, self.memory) if connector else None
         self.quotas = Quotas()
         self.voice_slots = threading.BoundedSemaphore(5)
         super().__init__(address, Handler)
@@ -341,6 +346,44 @@ class Handler(BaseHTTPRequestHandler):
         except listen.Error as error:
             raise Rejected(error.code,error.message) from None
 
+    def help(self):
+        """The agent's visit: read it, start one, take the next step, or forget it."""
+        helper=self.server.helper
+        if self.command=='GET':
+            self.server.quotas.check('memory',self.visitor)
+            visit=helper.load(self.visitor)
+            return self.reply(200,dict(visit=visit and helper.view(visit)))
+        data=self.body()
+        # Only a plan and a next step ask the model.
+        self.server.quotas.check('agent' if set(data)&{'goal','turns'} else 'memory',self.visitor)
+        if self.command=='DELETE':
+            require(not data)
+            helper.forget(self.visitor)
+            return self.reply(200,dict(visit=None))
+        self.new_cookie=True
+        try:
+            if set(data)=={'goal'}:
+                require(valid_text(data['goal']))
+                return self.reply(200,helper.start(self.visitor,data['goal']))
+            if set(data)=={'done'}:
+                done=data['done']
+                require(type(done) is list and len(done)<=4 and all(type(i) is int for i in done))
+                return self.reply(200,helper.tick(self.visitor,done))
+            if set(data)=={'question','answer'}:
+                require(valid_text(data['question']) and valid_text(data['answer'],120))
+                return self.reply(200,helper.tell(self.visitor,data['question'],data['answer']))
+            require(set(data)=={'turns'})
+            turns=data['turns']
+            require(type(turns) is list and 1<=len(turns)<=8)
+            for turn in turns:
+                require(type(turn) is dict and set(turn)=={'who','text'} and turn['who'] in ('partner','you')
+                        and valid_text(turn['text'],600))
+            return self.reply(200,helper.next(self.visitor,turns))
+        except LookupError:
+            raise Rejected(409,'Tell your agent what you need first.') from None
+        except Resting:
+            raise Rejected(503,'Your agent can’t answer right now. Sign or type as usual.') from None
+
     def static(self):
         path = unquote(self.path.split('?',1)[0])
         if path in ARTICLES and ARTICLES[path].is_file():
@@ -357,7 +400,7 @@ class Handler(BaseHTTPRequestHandler):
             if not p.resolve().is_relative_to(STATIC) or any(x.startswith('.') for x in p.relative_to(STATIC).parts):
                 raise Rejected(404,'Not found.')
         asset = p.name.casefold()
-        if asset in LISTENING and not self.server.listener:
+        if asset in LISTENING and not self.server.listener or asset in HELPING and not self.server.helper:
             raise Rejected(404,'Not found.')
         if asset in ('iris.mjs','iris.css','iris-live.mjs','iris-word.mjs'):
             self.identity(navigation=True)
@@ -383,7 +426,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.command=='GET' and self.path=='/api/health':
             # The private link keeps the page its contest judges were sent, without writing help.
             writing=self.server.connector is not None and not (self.server.invite and self.sentences)
-            return self.reply(200,dict(voice=can_speak(), connector=writing,
+            return self.reply(200,dict(voice=can_speak(), connector=writing, agent=writing and self.server.listener is not None,
                                        iris=self.sentences is not None, listen=self.server.listener is not None,
                                        iris_live=bool(self.sentences and self.sentences.calls)))
         if self.command=='POST' and self.path=='/api/invite' and self.server.invite:
@@ -398,6 +441,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.sentences.dispatch(self)
         if self.command=='POST' and self.path=='/api/listen' and self.server.listener:
             return self.caption()
+        if self.path=='/api/agent' and self.server.helper and self.command in ('GET','POST','DELETE'):
+            return self.help()
         if self.command=='POST' and self.path=='/api/suggest':
             args=writing_request(self.body(),self.server.memory,self.visitor)
             self.server.quotas.check('suggest',self.visitor)

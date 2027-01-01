@@ -23,6 +23,7 @@ tests/resting.test.mjs tests/smile-strength.test.mjs tests/gesture-stress.mjs te
 listen.py public/conversation.mjs public/talks.mjs public/conversation.css public/listening.mjs public/listen-worklet.js
 tests/test_listen.py tests/listening.test.mjs tests/browser_conversation.py
 eval/captions.py eval/captions.json CONVERSATION.md HANDOFF.md
+helper.py public/helper.mjs public/helper.css AGENT.md tests/test_helper.py tests/browser_helper.py
 iris.py iris_live.py public/iris.mjs public/iris-live.mjs public/iris-word.mjs public/iris.css SPRITE.md
 tests/virtual-camera.mjs tests/iris.test.mjs tests/iris-word.test.mjs tests/browser_word.py tests/test_iris.py tests/fake_iris.py tests/test_live.py tests/live_deadlines.py tests/browser_live.py tests/browser_upload.py tests/peer.mjs tests/face_width.py
 public/credits.md README.md agent.py check_release.py memory.py requirements.txt suggest.py voice.py
@@ -44,6 +45,9 @@ OPTIONAL = {'RESULTS.md', 'LICENSE', '.gitignore'}
 
 # Asset changes must be reviewed, including changes to licenses and notices.
 PINNED = {
+    'public/repair/1.pcm': '101592b395554a629a4d481f725e872a06357452427639e661ac5165d3ae8e40',
+    'public/repair/2.pcm': '5f369d6c16ac9c74b926dc2cf761da9182e5c1f232eeb8bbc2857c826db99551',
+    'public/repair/3.pcm': 'd42fdc94357ac7817249c102cc5b18114bb884bcb57e1b596c35b8a49c31a7ea',
     'public/pharmacy/1.pcm': 'daf124b3da2d4a400d2b5a15356cbeed705c233c4916b18eb6ff126f43d329b0',
     'public/pharmacy/2.pcm': '689267278220b5be3d7f4538ea31bda19ff106463fa2d4d6016b6b35c4736f26',
     'public/pharmacy/3.pcm': '639c9eb9d02ab641bac090413e94cbb6b95af495e671421e6c597625e60b84aa',
