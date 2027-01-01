@@ -14,8 +14,8 @@ const core = text => {
   return (kept.length ? kept : all).join(' ')
 }
 
-// What IRIS wrote for one sign, without the full stop. A longer answer is not
-// one sign and is never offered as a word.
+// What IRIS wrote for one sign, without the full stop. A longer answer is a
+// phrase. It is offered as IRIS wrote it, never as the name of one sign.
 export function oneWord(text) {
   const clean = String(text ?? '').replace(/\s+/g,' ').trim().replace(/^["“']+|["”'.!?,;:…]+$/g,'').trim()
   const count = tokens(clean).length
@@ -201,7 +201,10 @@ export function mountWordCheck(after, {changed, toggled}) {
       else return null
     }
     else if (!said) text.textContent = 'IRIS saw no words. Choose one, or redo the sign.'
-    else if (!word) text.textContent = 'IRIS read more than one sign: “'+said.slice(0,120)+'”'
+    else if (!word) {
+      text.textContent = (sure ? 'IRIS read a phrase: “' : 'IRIS isn’t sure, but read a phrase: “')+said+'”'
+      button('Use this phrase',()=>use(said))
+    }
     else {
       const read = (sure ? 'IRIS read “' : 'IRIS isn’t sure, but read “')+word+'”.'
       if (index>=0 && index===chosen) text.textContent = sure ? 'IRIS agrees: “'+word+'”.' : read

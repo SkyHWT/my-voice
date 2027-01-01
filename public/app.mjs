@@ -211,7 +211,7 @@ function enableSentences([{mountSentence,privacy},live,,{mountWordCheck,sameChoi
       const block=ask && draft.blocks.find(b=>b.ask===ask.id)
       if(block && ask.word && ask.sure && !block.merged && agreed(block.choices,ask)===block.index)block.question=false
       showSigns()
-      if(ask?.word && !player.current)status('IRIS read “'+ask.word+'”. Check the sign before you speak.')
+      if(ask?.said && !player.current)status('IRIS read “'+(ask.word || ask.said)+'”. Check it before you speak.')
     }
   })
   agreed=(choices,ask)=>ask?.word ? sameChoice(ask.word,choices.map(({label,text})=>[label,text ?? labelText(label)])) : -1
@@ -222,7 +222,7 @@ const asks=new Map()
 const askFor=b=>asks.get(b?.ask)
 // The choice IRIS named, or -1.
 let agreed=()=>-1
-// A word only IRIS knows enters your message as typed words. It is never
+// A word or phrase only IRIS knows enters your message as typed words. It is never
 // learned as a gesture, and no model is trained with it.
 function useWord(text,{block,slot}){
   const before=draft.text
@@ -241,6 +241,9 @@ function useWord(text,{block,slot}){
     if(cue)noticeFace()
   }
   undo=snapshot
+  // Numbers, names and each "not" are marked to check, as in a whole sentence.
+  const start=block ? block.start : change.range.start
+  said={start,end:change.caret,text}
   options()
   status('Check your words and tone, then press Speak.')
 }

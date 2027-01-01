@@ -137,7 +137,7 @@ def run(page, fake, size):
     page.click('#clear')
 
     # Trouble keeps the words and offers another try.
-    for mode, text, said in (('ok', 'I am going to the store.', 'more than one sign'), ('ok', '', 'can’t|no words|No words'), ('402', 'x', 'can’t answer')):
+    for mode, text, said in (('ok', 'I am not going to the store.', 'read a phrase: “I am not going to the store.”'), ('ok', '', 'can’t|no words|No words'), ('402', 'x', 'can’t answer')):
         fake.scenario, fake.text, fake.delay = mode, text, 0
         page.call('Network.clearBrowserCookies')
         page.js("window.keep=uploads.length")
@@ -149,6 +149,15 @@ def run(page, fake, size):
         page.wait("q('.iris-note p') && !q('.iris-note p').textContent.includes('looking')", 9)
         check(any(s in page.js(note) for s in said.split('|')), 'Unexpected answer: '+page.js(note))
         check(page.js("q('#blocks').children.length+q('#pending').children.length===1"), 'The first reading was lost')
+        if 'phrase' in said:
+            page.layout()
+            upload.screenshot(page, 'word-4-phrase')
+            before = page.js('value()')
+            page.click('.iris-note button')
+            check(page.js("value()==='I am not going to the store.' && !q('.iris-note') && !trace.length"), 'The phrase did not enter the message')
+            check(page.js("!q('#facts').hidden && q('#facts').innerText.includes('not')"), 'The "not" is not marked to check')
+            page.click('#undo')
+            check(page.js('value()') == before and page.js("!!q('.iris-note')"), 'Undo did not bring the first reading back')
     fake.scenario, fake.text = 'ok', 'Help.'
 
     # Turning it off, whole sentences and starting over all stop a waiting clip.
