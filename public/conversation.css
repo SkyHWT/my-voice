@@ -52,6 +52,7 @@ body:not(.talking):has(#video:not([hidden])) #conversation-jump{display:none}
   header nav a{display:none}  /* It is in the footer too. */
   #conversation-open{padding:0 13px;gap:7px;font-size:14px}
   #turns li{max-width:92%}
+  #answer button{padding:0 13px;font-size:15px}
   #listen-bar{gap:12px}
   #listen{padding:0 15px;min-height:46px}
   #listen-status{font-size:14px;line-height:1.3}
