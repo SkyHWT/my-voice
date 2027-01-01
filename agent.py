@@ -381,7 +381,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.static()
         self.identity()
         if self.command=='GET' and self.path=='/api/health':
-            return self.reply(200,dict(voice=can_speak(), connector=self.server.connector is not None,
+            # The private link keeps the page its contest judges were sent, without writing help.
+            writing=self.server.connector is not None and not (self.server.invite and self.sentences)
+            return self.reply(200,dict(voice=can_speak(), connector=writing,
                                        iris=self.sentences is not None, listen=self.server.listener is not None,
                                        iris_live=bool(self.sentences and self.sentences.calls)))
         if self.command=='POST' and self.path=='/api/invite' and self.server.invite:

@@ -430,6 +430,12 @@ class PrivateLink(unittest.TestCase):
             self.assertEqual(self.consent(app, person), 404)
         self.assertEqual(self.fake.calls, [])
 
+    def test_writing_help_only_without_the_private_link(self):
+        with self.app(connector=lambda *_: []) as app:
+            self.assertTrue(self.call(app, 'GET', '/api/health')[1]['connector'])
+            value = self.call(app, 'POST', '/api/invite', {'code':app.invite.code})[2]['mv_invite'].split(';')[0]
+            self.assertFalse(self.call(app, 'GET', '/api/health', cookie='mv_invite='+value)[1]['connector'])
+
     def test_private_assets_and_no_invite_in_page_or_logs(self):
         logs = StringIO()
         with redirect_stdout(logs), redirect_stderr(logs), self.app(iris_live=True) as app:
