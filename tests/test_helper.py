@@ -13,6 +13,7 @@ import agent
 import helper
 from helper import DAILY, SAMPLES, Helper, Resting, names, numbers, problem, read_plan, read_step
 from memory import DAY, Memory
+from suggest import Spent
 from test_agent import AgentTests
 
 GOAL = "Return a jacket I bought on Friday for $45. I'm deaf."
@@ -120,7 +121,7 @@ class Visits(unittest.TestCase):
         self.model.ask.return_value = PLAN
         for i in range(DAILY):
             self.helper.start('a', GOAL)
-        with self.assertRaises(Resting):
+        with self.assertRaises(Spent):
             self.helper.start('a', GOAL)
         self.assertEqual(self.model.ask.call_count, DAILY)
         self.now += DAY
@@ -218,6 +219,10 @@ class Routes(AgentTests):
     def test_agent_rests(self):
         self.model.ask.side_effect = OSError
         self.call('/api/agent', self.visitor(), dict(goal=GOAL), status=503)
+        self.model.ask.side_effect = Spent
+        before = self.model.ask.call_count
+        self.assertIn('midnight UTC', self.call('/api/agent', self.visitor(), dict(goal=GOAL), status=503)[0]['error'])
+        self.assertEqual(self.model.ask.call_count, before + 1)  # No second try.
 
 
 if __name__ == '__main__':

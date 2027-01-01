@@ -141,6 +141,9 @@ def checked(raw,parts):
         results.append(result)
     return results
 
+class Spent(Exception):
+    """The free models answer no more today. The provider's day starts at midnight UTC."""
+
 class OpenRouter:
     """Sprites 2 gateway only. No proxy, client token, redirect or direct provider fallback."""
     def __init__(self,connection,path=PATHS[0]):
@@ -164,6 +167,8 @@ class OpenRouter:
         try:
             http.request('POST',self.path,json.dumps(packet).encode(),{'Content-Type':'application/json'})
             response=http.getresponse()
+            if response.status==429 and b'per-day' in response.read(4096):
+                raise Spent
             if response.status!=200 or response.getheader('Content-Type','').split(';')[0].strip()!='application/json':
                 return None
             data=response.read(32769)

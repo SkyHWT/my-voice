@@ -199,6 +199,11 @@ class WritingTest(unittest.TestCase):
             self.assertEqual(json.loads(messages[1]['content']),dict(parts=quoted,history=[]))
             reply.status=302
             self.assertEqual(g(PARTS,HISTORY),[])
+            reply.status=429
+            reply.read.return_value=b'{"error":{"message":"Rate limit exceeded: free-models-per-min."}}'
+            self.assertEqual(g(PARTS,HISTORY),[])
+            reply.read.return_value=b'{"error":{"message":"Rate limit exceeded: free-models-per-day."}}'
+            self.assertRaises(suggest.Spent,g,PARTS,HISTORY)
             reply.status=200
             reply.read.return_value=b'x'*32769
             self.assertEqual(g(PARTS,HISTORY),[])

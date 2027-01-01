@@ -11,7 +11,7 @@ import re
 import time
 
 from memory import DAY
-from suggest import INSTRUCTION, TONES, plain
+from suggest import INSTRUCTION, TONES, Spent, plain
 
 DAILY = 30                  # model calls a day, so the shared free quota is never used up here
 ROUNDS = 2                  # tries for each step
@@ -259,10 +259,14 @@ class Helper:
             end, answer, dropped = time.monotonic() + SECONDS, None, []
             for tries in range(1, ROUNDS + 1):
                 left = end - time.monotonic()
-                if left < 5 or not self.spend():
+                if left < 5:
                     break
+                if not self.spend():
+                    raise Spent
                 try:
                     raw = self.connector.ask(system, payload, form, min(left, 19), False)
+                except Spent:
+                    raise
                 except Exception:
                     continue
                 if type(raw) is not dict:

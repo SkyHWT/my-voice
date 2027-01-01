@@ -14,7 +14,7 @@ import re
 import secrets
 from helper import Helper, Resting
 from memory import DAY, CUSTOM, WORDS, Memory, valid_label, valid_vector
-from suggest import Suggestions, OpenRouter, PATHS, TONES
+from suggest import Suggestions, OpenRouter, PATHS, TONES, Spent
 import threading
 import time
 import unicodedata
@@ -383,6 +383,8 @@ class Handler(BaseHTTPRequestHandler):
             raise Rejected(409,'Tell your agent what you need first.') from None
         except Resting:
             raise Rejected(503,'Your agent can’t answer right now. Sign or type as usual.') from None
+        except Spent:
+            raise Rejected(503,'The free AI models have reached today’s limit and are back at midnight UTC. Signing, typing and captions still work.') from None
 
     def static(self):
         path = unquote(self.path.split('?',1)[0])
