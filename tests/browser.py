@@ -527,7 +527,7 @@ def test_suggestions(page):
           'Missing substitution note or invalid tone/stress made it onto the card')
     sent = page.js("trace.filter(([name])=>name==='/api/suggest').at(-1)[1]")
     parts = sent['parts']
-    check(sent==dict(parts=parts, history=['You did that all by yourself.'],cue='happy')
+    check(sent==dict(parts=parts, history=[],cue='happy')
           and len(parts)==2 and parts[1]==dict(text=REQUEST) and set(parts[0])=={'choices'}
           and parts[0]['choices'][0]['label']=='hello' and 1<=len(parts[0]['choices'])<=4
           and all(set(c)=={'label','score'} and round(c['score'],2)==c['score'] for c in parts[0]['choices']),
@@ -553,7 +553,7 @@ def test_suggestions(page):
     check(page.js("q('#suggestions button').firstChild.textContent")=='The message reads “'+QUOTED+'”.'
           and page.js('value()')==QUOTED,'Instruction-like text was obeyed or replaced without consent')
     check(page.js("trace.filter(([name])=>name==='/api/suggest').at(-1)[1].history")==[],
-          'Cleared history was reused')
+          'A spoken message was sent with the request')
     # Every word is there, but the times changed places. The card says so.
     page.type('#words',TIMES[0])
     page.click('#more')
@@ -563,7 +563,7 @@ def test_suggestions(page):
     page.image('suggestion-moved')
     for case in ('Keep 3:30.', 'Service down.', 'Slow reply.'):
         page.type('#words',case)
-        with patch('suggest.TIMEOUT',.08 if case=='Slow reply.' else 12):
+        with patch('suggest.TIMEOUT',.08 if case=='Slow reply.' else 20):
             page.click('#more')
             page.wait("q('#suggestion-status').textContent==="+json.dumps(UNAVAILABLE))
         if case=='Slow reply.':

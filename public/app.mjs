@@ -1412,15 +1412,15 @@ $('more').onclick=async ()=>{
   cancelRewrite()
   const abort=rewriting=new AbortController()
   const text=draft.text,parts=draft.parts()
-  const timeout=setTimeout(()=>abort.abort(),12000)
+  const timeout=setTimeout(()=>abort.abort(),21000)
   const note=$('suggestion-status')
   $('more').disabled=true
-  note.textContent='Writing suggestions…'
+  note.textContent='Writing suggestions… This can take up to 20 seconds.'
   let data
   try{
     const response=await fetch('/api/suggest',{method:'POST',signal:abort.signal,
       headers:{'Content-Type':'application/json','X-My-Voice':'1'},
-      body:JSON.stringify({parts,history:recent,...(cue?{cue}:{})})})
+      body:JSON.stringify({parts,history:[],...(cue?{cue}:{})})})
     if(response.ok||response.status===429)data=await response.json()
   }catch{/* The original draft remains editable. */}
   finally{clearTimeout(timeout)}
