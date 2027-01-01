@@ -40,7 +40,8 @@ They will meet a hearing person, and an app says each line they approve out loud
 {QUOTED}
 {WRITE}
 todo: 1 to 4 things to get done, taken only from the goal. Each starts with a verb, at most 60 characters.
-Feelings and manners are not things to get done.
+Cover every request in the goal, also how they want to be reached. Greetings, feelings and manners are not
+things to get done.
 first, second, third: full sentences they can say, at most 160 characters each. The first opens the conversation.
 questions: up to 2 facts the other person will probably ask for that the goal does not give, such as a
 name or an order number, written as short questions to your user. Use [] if nothing is missing."""
@@ -83,6 +84,9 @@ DECIDED = schema('step', read=TEXT, action=dict(type='string', enum=['reply', 'a
 UNITS = {word: i for i, word in enumerate(
     'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen '
     'seventeen eighteen nineteen'.split())}
+UNITS.update({word: i for i, word in enumerate(
+    'third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth '
+    'sixteenth seventeenth eighteenth nineteenth'.split(), 3)}, twentieth=20, thirtieth=30)
 TENS = {word: 10 * i for i, word in enumerate('twenty thirty forty fifty sixty seventy eighty ninety'.split(), 2)}
 LARGE = {'hundred', 'thousand', 'million', 'billion', 'dozen'}
 # "This one" and "one moment" count nothing.
@@ -157,6 +161,12 @@ def problem(line, known):
     if names(line) - heard - set(WHEN.findall(line.lower())):
         return 'a name nobody gave'
     return ''
+
+
+def alike(a, b):
+    """The same question in slightly other words."""
+    a, b = (set(re.findall(r'[a-z]+', text.lower())) for text in (a, b))
+    return len(a & b) >= .7 * max(1, min(len(a), len(b)))
 
 
 def speakable(raw, known):
@@ -238,7 +248,7 @@ class Helper:
             db.execute('INSERT OR IGNORE INTO calls VALUES (?,0)', (day,))
             return db.execute('UPDATE calls SET n=n+1 WHERE day=? AND n<?', (day, DAILY)).rowcount == 1
 
-    def think(self, system, payload, form, read, sample, slowly=False):
+    def think(self, system, payload, form, read, sample):
         """Ask, check, and send it back once with the reasons if nothing passed."""
         key = sha256(json.dumps([system, payload], sort_keys=True).encode()).hexdigest()
         if sample and (row := self.sql('SELECT item FROM kept WHERE key=?', key)):
@@ -252,7 +262,7 @@ class Helper:
                 if left < 5 or not self.spend():
                     break
                 try:
-                    raw = self.connector.ask(system, payload, form, min(left, 19), slowly)
+                    raw = self.connector.ask(system, payload, form, min(left, 19), False)
                 except Exception:
                     continue
                 if type(raw) is not dict:
@@ -273,7 +283,7 @@ class Helper:
 
     def start(self, visitor, goal):
         goal = plain(goal)
-        plan = self.think(PLAN, dict(goal=masked(goal)), PLANNED, lambda raw: read_plan(raw, goal), goal in SAMPLES, True)
+        plan = self.think(PLAN, dict(goal=masked(goal)), PLANNED, lambda raw: read_plan(raw, goal), goal in SAMPLES)
         if not plan['lines'] and not plan['todo']:
             raise Resting
         visit = dict(goal=goal, todo=[dict(text=text, done=False) for text in plan['todo']], facts=[],
@@ -294,7 +304,7 @@ class Helper:
             raise LookupError
         visit['facts'] = [fact for fact in visit['facts'] if fact['question'] != question][-7:] + [
             dict(question=question, answer=plain(answer))]
-        visit['questions'] = [q for q in visit['questions'] if q != question]
+        visit['questions'] = [q for q in visit['questions'] if not alike(q, question)]
         visit['asking'] = ''
         self.save(visitor, visit)
         return self.view(visit)

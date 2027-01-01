@@ -32,7 +32,7 @@ def step(action='reply', replies=(), question='', done=(), read='They want the r
 class Checks(unittest.TestCase):
     def test_numbers(self):
         for text, want in (('$15 or 3:30', {15, 3, 30}), ('thirty five', {35}), ('five thirty', {5, 30}), ('fifty', {50}),
-                           ('this one, one moment', set()), ('one pill', {1}), ('two hundred', {2, 'hundred'})):
+                           ('this one, one moment', set()), ('one pill', {1}), ('two hundred', {2, 'hundred'}), ('her thirtieth, on the fifth', {30, 5})):
             self.assertEqual(numbers(text), want, text)
 
     def test_names(self):

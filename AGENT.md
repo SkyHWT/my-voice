@@ -47,7 +47,7 @@ If nothing is left, the model gets one more try with the reasons. If that fails 
 - Your goal, your answers, the captions and what you speak go to OpenRouter's free models. Their providers may keep the text and train on it. The page says so, and the other person is asked again once an agent is on. Phone, card and account numbers are replaced before anything is sent, and the agent does not ask for them.
 - Free models have a daily limit. The agent may use 30 calls a day. After that signing, typing, captions and speech go on as before. Only the repair shop sample reuses saved answers, and the page says when it does.
 
-Planning uses the model's slower reasoning. Steps inside a conversation do not, which cut one test step from 9.4 to 1.9 seconds.
+The agent runs the model without its long reasoning step. In one side-by-side try that took a step from 9.4 to 1.9 seconds. In three made-up visits on January 1, 2027, plans took 1 to 1.5 seconds and steps 1 to 4 seconds.
 
 Not for emergencies, medical interpretation or legal matters.
 
